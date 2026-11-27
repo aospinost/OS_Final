@@ -125,3 +125,14 @@ No virtual memory anywhere (CLAUDE.md §2). A process is placed completely when 
 ### Code layout
 - `contiguous.ts` exports the shared primitives (`listHoles`, `chooseHole`, `compactMemory`, `layoutBlocks`, `holeMetrics`, validation helpers). `segmentation.ts` reuses them.
 - `memory/types.ts` holds every type and the narrator-event map. Like the scheduling types, it is excluded from the coverage gate because it has no logic.
+
+## Memory Lab UI (2026-11-27)
+
+- One screen (`#/memory`) with three tabs; the tab is kept in the hash as `#/memory?tab=contiguous|paging|segmentation`.
+- A **step** is one operation (memory has no clock). The shared timeline controls step through `steps[0…n]`; the step strip and the operation editor's step numbers jump there.
+- **Contiguous** always runs the same operations under First, Best and Worst Fit side by side (the "race"). The narrator explains one strategy at a time (picked with the toggle or by clicking a street). The scoreboard marks the strategy with the fewest failures so far as "leading"; no badge while all are tied.
+- Parking-street metaphor: **1 KB = 1 m**. "Show technical names" switches labels to KB, addresses and "hole".
+- Compaction is animated with CSS transitions on each block's position. Blocks are rendered in a fixed DOM order (by PID and segment), because moving a DOM node restarts its entry animation and cancels the slide.
+- Paging page-size slider offers powers of 2 giving **2 to 64 frames**, so the frame grid stays readable on a projector.
+- Translation panels animate in stages (address → split → table lookup → result). "Try your own" translates any address against the current step's tables with the core's pure `translatePageAddress` / `translateSegmentAddress`; it is not added to the timeline.
+- Segment lists are typed as `name size, name size` (`:` or `=` also accepted). A segment's number is its position in the list.
