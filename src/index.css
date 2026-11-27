@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@source not './ui/legacy';
 
 :root {
   color-scheme: light;
@@ -10,4 +9,27 @@ body {
   margin: 0;
   background-color: var(--color-slate-50);
   color: var(--color-slate-900);
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(2px) rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
