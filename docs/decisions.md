@@ -67,3 +67,61 @@ Conventions not fixed by `CLAUDE.md`. Each one is the rule the code follows and 
 - Priority NP and Priority P share one file (`algorithms/priority.ts`). They differ only in whether `shouldPreempt` can return true.
 - `policy.ts` defines the contract between the generic tick engine and each algorithm. Algorithm-specific state (MFQ levels, effective priorities) lives inside the policy.
 - `narration.ts` (`describeEvent`) is the only place where English sentences are written.
+
+## Memory allocation engine (Phase 3, 2026-11-27)
+
+No virtual memory anywhere (CLAUDE.md §2). A process is placed completely when it is allocated. If it does not fit, the allocation fails and stays failed. Nothing is ever moved out of memory.
+
+### Timeline model (same pattern as scheduling)
+- `simulateContiguous`, `simulatePaging` and `simulateSegmentation` are pure. Each takes a config and an ordered list of operations and returns a timeline of **steps**. Memory has no clock, so a step is one operation, not a tick.
+- `steps[0]` is the initial state, with an `*.init` event. `steps[i]` is the state **after** operation `i − 1`. Each step has the full memory picture (blocks or frames, tables), metrics, and structured narrator events.
+- `narration.ts` (`describeMemoryEvent`, `describeMemoryStep`) is the only place where the English sentences are written, next to the scheduling formatter.
+
+### Units
+- **Contiguous** sizes and addresses are in **KB** (CLAUDE.md says KB).
+- **Paging and segmentation** are in **bytes**, because they translate byte addresses. The shared contiguous primitives have no unit; only the narrator adds one.
+
+### Contiguous allocation
+- **Holes are derived, never stored.** They are the gaps between placed blocks (and after the OS region). So coalescing is automatic, and two holes can never sit side by side.
+- A process is placed at the **start (lowest address) of the chosen hole**.
+- **Ties** (Best Fit or Worst Fit with equal hole sizes) go to the lowest address, and the event says a tie happened. First Fit cannot tie.
+- **Failure reason** is judged when the request is made:
+  - `external-fragmentation` if total free ≥ request, but no single hole is big enough. A request equal to the total free memory but split across holes counts as this.
+  - `insufficient-memory` otherwise. This includes a full memory and a request larger than all user memory.
+- Freeing reports which neighbours it merged with: `none`, `previous`, `next` or `both`. The start and end of memory and the OS region are never holes.
+- **Compaction is an operation** (`{ kind: 'compact' }`) in the same list as `allocate` and `free`, so it shows up in the timeline. Blocks keep their **relative order** and slide toward address 0 (just after the OS). The event lists every block that moved (`from`, `to`) so the UI can animate it. Blocks already in place do not move. Compacting already-compact memory is allowed and says that nothing moved.
+- Failed allocations are **not retried** automatically, and compaction never happens by itself. To retry, add the allocate operation again later in the list.
+- `compareFitStrategies(config, ops)` runs the same operations under all three strategies and returns the final metrics of each (including failures). It is for compare mode and the "make Best Fit fail where First Fit succeeds" puzzle.
+
+### Paging
+- Page size must be a power of 2 and **≥ 2**. Memory size must be a power of 2 and hold **at least two frames**. This keeps both parts of the binary address at least 1 bit wide.
+- The OS can reserve the first `osFrames` frames (default 0). At least one frame must stay free for processes.
+- **Random placement** (`{ kind: 'random', seed }`) uses a seeded PRNG (mulberry32). It is created **once per timeline**, so later allocations keep using the same random sequence. It picks distinct free frames uniformly (a partial Fisher–Yates shuffle). Page *i* goes to the *i*-th frame picked. Math.random is never used.
+- **Translation is an operation** (`{ kind: 'translate', pid, address }`) so it can be stepped through and narrated. `translatePageAddress()` is also exported as a pure function, so the UI can translate on the fly.
+- **Binary display:** the page number and the frame number use the **same width**, `ceil(log2(frames))` bits. A process can never have more pages than there are frames, so this is always enough. Logical and physical addresses then line up bit for bit. The offset uses `log2(pageSize)` bits.
+- **Trap:** any address ≥ the process size traps (`beyond-process-size`). This includes addresses inside the unused tail of the last page; `insideLastPage` marks them so the narrator can link them to internal fragmentation. The trap is never called a "page fault".
+- A paging allocation **never** fails because of external fragmentation: any free frames will do. The narrator says this.
+
+### Segmentation
+- A process lists named segments. A segment's **number** is its index in that list. Names must be unique within a process.
+- Segments are placed **in list order**, each with the selected fit strategy. Every segment sees the memory left after the earlier ones are placed.
+- **All or nothing:** if any segment does not fit, the segments already placed for that process are **undone**. The process is not allocated and the failure counts once. The event names the segment that failed and the ones that were undone. The failure reason is judged for the failing segment, against memory at that moment (earlier segments still placed).
+- Logical address = (segment number, offset). Two traps:
+  - `offset ≥ limit` → **segmentation fault** (offset = limit is already out of bounds);
+  - a segment number not in the table → `invalid-segment` trap.
+- Compaction works as in contiguous allocation and moves each segment on its own. Segment table bases are always read from the current placement, so after compaction they show the new addresses.
+
+### Requests that do not make sense right now
+- These are **not errors**; they become narrated steps, because the user edits the operation list and the order matters:
+  - allocating a PID that is already in memory → `memory.alreadyAllocated`; the request is ignored and does not count as a failure;
+  - freeing or translating for a PID that is not in memory → `memory.notAllocated`. This includes a PID whose allocation failed.
+- Bad input throws `MemoryInputError` with a plain-English message:
+  - non-whole sizes, PIDs or addresses;
+  - an OS region that fills all of memory;
+  - page or memory sizes that are not powers of 2;
+  - empty or duplicate segment names;
+  - negative offsets or segment numbers.
+
+### Code layout
+- `contiguous.ts` exports the shared primitives (`listHoles`, `chooseHole`, `compactMemory`, `layoutBlocks`, `holeMetrics`, validation helpers). `segmentation.ts` reuses them.
+- `memory/types.ts` holds every type and the narrator-event map. Like the scheduling types, it is excluded from the coverage gate because it has no logic.
