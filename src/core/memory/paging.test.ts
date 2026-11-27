@@ -157,17 +157,18 @@ describe('paging: address translation', () => {
   const setup = [alloc(1, 10), alloc(2, 8), alloc(3, 13), free(1), alloc(3, 13)];
 
   it('splits the address into page and offset and maps the page to its frame', () => {
-    const t = simulatePaging(small, [...setup, tr(3, 13)]);
+    // P3 is 13 bytes, so 12 is its last valid address.
+    const t = simulatePaging(small, [...setup, tr(3, 12)]);
     const expected = {
       ok: true,
       pid: 3,
-      address: 13,
+      address: 12,
       page: 3,
-      offset: 1,
+      offset: 0,
       frame: 6,
-      physical: 25,
-      logicalBinary: { high: '011', offset: '01' },
-      physicalBinary: { high: '110', offset: '01' },
+      physical: 24,
+      logicalBinary: { high: '011', offset: '00' },
+      physicalBinary: { high: '110', offset: '00' },
     };
     expect(last(t.steps).translation).toEqual(expected);
     const { ok: _ok, ...params } = expected;
@@ -191,7 +192,8 @@ describe('paging: address translation', () => {
   });
 
   it('traps an address in the unused tail of the last page (internal fragmentation)', () => {
-    const t = simulatePaging(small, [...setup, tr(3, 15)]);
+    const t = simulatePaging(small, [...setup, tr(3, 13), tr(3, 15)]);
+    expect(t.steps[6].translation).toMatchObject({ ok: false, address: 13, insideLastPage: true });
     expect(last(t.steps).translation).toEqual({
       ok: false,
       trap: 'beyond-process-size',

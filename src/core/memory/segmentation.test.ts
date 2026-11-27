@@ -46,6 +46,12 @@ describe('segmentation: placing segments', () => {
     expect(t.steps[0].translation).toBeNull();
   });
 
+  it('has no OS block when the OS size is 0 (the default)', () => {
+    const t = simulateSegmentation({ memorySize: 50, strategy: 'first-fit' }, [alloc(1, [['code', 10]])]);
+    expect(layoutString(last(t.steps).blocks)).toBe('P1.code[0-10] free[10-50]');
+    expect(only(t.steps[0].events, 'segmentation.init').osSize).toBe(0);
+  });
+
   it('places each segment contiguously, in order, with the fit strategy', () => {
     const t = simulateSegmentation(cfg(), twoProcs);
     expect(layoutString(last(t.steps).blocks)).toBe(
