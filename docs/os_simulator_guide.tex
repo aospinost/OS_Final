@@ -1,0 +1,513 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Sans}[Scale=0.92]
+\setsansfont{DejaVu Sans}[Scale=0.92]
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[skins,breakable]{tcolorbox}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{../shots/}}
+
+% ---------- colours (taken from the site) ----------
+\definecolor{osblue}{HTML}{123672}
+\definecolor{oslink}{HTML}{1F56AC}
+\definecolor{osorange}{HTML}{FF9B1A}
+\definecolor{osgreen}{HTML}{3F9A1A}
+\definecolor{osnote}{HTML}{FFFFE1}
+\definecolor{osnoteb}{HTML}{E6D36A}
+\definecolor{ospale}{HTML}{EEF4FC}
+
+\titleformat{\section}{\Large\bfseries\color{osblue}}{\thesection}{0.6em}{}[\vspace{-0.4em}{\color{oslink}\rule{\linewidth}{0.8pt}}]
+\titleformat{\subsection}{\large\bfseries\color{osblue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{oslink}}{}{0em}{}
+
+\captionsetup{font=small,labelfont={bf,color=osblue},margin=0.5cm}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{osblue}OS Simulator --- Guide to the implemented page}
+\fancyhead[R]{\small\color{osblue}Operating Systems · Universidad del Rosario}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% boxes
+\newtcolorbox{tryit}[1][]{colback=osnote,colframe=osnoteb,boxrule=0.6pt,arc=0pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,title={#1},coltitle=black,fonttitle=\bfseries\small,colbacktitle=osnoteb!60,breakable}
+\newtcolorbox{algobox}{colback=ospale,colframe=oslink,boxrule=0.6pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fontupper=\small,breakable}
+\newtcolorbox{saybox}{colback=white,colframe=osorange,boxrule=0.8pt,leftrule=3pt,arc=0pt,left=6pt,right=6pt,top=3pt,bottom=3pt,fontupper=\small\itshape,breakable}
+
+\newcommand{\ui}[1]{\textbf{\color{osblue}#1}}
+\newcommand{\shot}[3][\linewidth]{\begin{figure}[H]\centering\includegraphics[width=#1]{#2}\caption{#3}\end{figure}}
+
+\begin{document}
+
+% ======================= TITLE =======================
+\begin{titlepage}
+\begin{tcolorbox}[enhanced,colback=osblue,colframe=osblue,arc=0pt,
+  interior style={top color=oslink!70!white,bottom color=osblue},left=14pt,top=14pt,bottom=14pt]
+\color{white}
+{\Huge\bfseries OS Simulator}\\[6pt]
+{\Large Interactive lessons on CPU scheduling and memory allocation}\\[14pt]
+{\large Guide to the implemented page: every mode, every lab, and Demo mode}
+\end{tcolorbox}
+
+\vspace{0.8cm}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{home.png}
+\end{center}
+
+\vspace{0.6cm}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Course} & Operating Systems --- Final project \\
+\textbf{University} & Universidad del Rosario \\
+\textbf{Professor} & Pedro Wightman \\
+\textbf{Technology} & Vite + React + TypeScript, deployed as static files on Cloudflare Workers \\
+\textbf{Date} & November 2026 \\
+\end{tabularx}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ======================= 1 =======================
+\section{What the page is}
+
+The OS Simulator is a web page that teaches how an operating system shares its two most important resources --- the \textbf{CPU} and the \textbf{main memory} --- to someone who has never seen the algorithms before. It follows the style of the PhET simulations from the University of Colorado:
+
+\begin{itemize}
+  \item \textbf{Play first, theory second.} Every lab opens with a ready example; you press \ui{Play} and watch.
+  \item \textbf{Every decision is explained.} A narrator tells you, in plain words, what just happened and \emph{why}.
+  \item \textbf{Linked representations.} The same run is shown as a drawing (a metaphor), as a technical chart (Gantt chart, memory map, tables) and as numbers (metrics).
+  \item \textbf{From story to theory.} Everything starts as an everyday story. One checkbox, \ui{Show technical names}, switches every label to the real OS vocabulary.
+\end{itemize}
+
+The page has three screens, reachable from the blue navigation bar:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Screen} & \textbf{What it contains} \\
+\midrule
+Home & Welcome text, the two topic cards, a ``How to use'' list and the list of demo scenarios. \\
+CPU Scheduling Lab & FCFS, SJF (non-preemptive), SRTF (preemptive SJF), Round Robin, Priority (non-preemptive and preemptive, with optional aging) and the Multilevel Feedback Queue. Single-algorithm mode and Compare mode. \\
+Memory Allocation Lab & Three tabs: Contiguous allocation (First / Best / Worst Fit), Paging and Segmentation. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{The metaphors}
+
+Each topic has its own story. With technical names off, the whole lab --- tables, buttons, narrator --- speaks the language of the story. The narrator still writes the OS term in brackets, for example ``(preemption)'' or ``(internal fragmentation)'', so both vocabularies stay linked.
+
+\begin{center}
+\rowcolors{2}{ospale}{white}
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Topic} & \textbf{Story} & \textbf{What maps to what} \\
+\midrule
+CPU scheduling & A coffee shop with one barista & barista = CPU; customer = process; order size = CPU burst; the line = ready queue; VIP number = priority; kitchen timer = quantum; floors of lines = MFQ levels; switching orders = context switch \\
+Contiguous & Cars parking on a street & street = memory (1 m = 1 KB); no-parking zone = OS region; car = process; free gap = hole; tow truck = compaction \\
+Paging & Posters cut into tiles, hung in frames on a wall & poster = process; tile = page; wall frame = physical frame; reassembly map = page table; spot on a poster = logical address \\
+Segmentation & Labelled boxes on a shelf & client = process; box = segment (code, data, stack, heap\ldots); box list = segment table (base, limit); reaching into a box = address translation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Controls shared by every lab}
+
+\begin{itemize}
+  \item \textbf{Timeline toolbar} (Figure~\ref{fig:controls}): \ui{|◀ Start}, \ui{◀ Back}, \ui{▶ Play / ❚❚ Pause / ↻ Replay}, \ui{Step ▶}, \ui{End ▶|}, a scrub bar, a position label (``Minute 10 of 30'', ``Step 7 of 9'') and a speed selector (0.5×, 1×, 2×, 4×). The whole run is computed in advance, so you can go backwards as easily as forwards.
+  \item \textbf{Keyboard shortcuts:} \texttt{Space} play/pause, \texttt{←}/\texttt{→} one step, \texttt{R} or \texttt{Home} back to the start, \texttt{End} jump to the end. They are ignored while you type in a field.
+  \item \textbf{Narrator:} a drawn character with a speech bubble for the current moment, and below it \emph{``The story so far''}: every past explanation, with the current line highlighted. Clicking a line jumps the simulation back to that moment.
+  \item \textbf{Show technical names:} the checkbox in the page bar. It changes labels, drawings and narrator wording; the numbers and the simulation stay identical.
+  \item \textbf{What is this?:} reopens the short welcome window of the current module (Figure~\ref{fig:intro}). The window appears every visit unless you tick \emph{Don't show this again}.
+  \item \textbf{Load an example:} every lab has presets that reproduce classic textbook exercises. Editing any value switches the selector to ``(your own)''.
+  \item \textbf{Copy link} (top right): copies a link that opens exactly the current scenario, at the same step. See Section~\ref{sec:links}.
+  \item \textbf{★ Demo scenarios} (top right): the menu used for the presentation. See Section~\ref{sec:demo}.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{el_controls.png}
+\caption{The timeline toolbar, the same in every lab.}\label{fig:controls}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{intro_sched.png}
+\caption{The welcome window of the Scheduling Lab: what the module is, the metaphor, and one thing to try.}\label{fig:intro}
+\end{figure}
+
+% ======================= 2 =======================
+\newpage
+\section{The Home page}
+
+The Home page (cover image) is the starting point of the presentation. It contains:
+
+\begin{itemize}
+  \item a short \textbf{Welcome} paragraph explaining that the OS must share the CPU and the memory;
+  \item two \textbf{topic cards} --- \emph{CPU Scheduling} and \emph{Memory Allocation} --- each with a drawing and a green \ui{Start the lab »} button;
+  \item a numbered \textbf{How to use this simulator} list (pick a topic, press Play, read the narrator, change the examples, tick technical names);
+  \item the \textbf{★ Demo scenarios} panel on the right, with the seven prepared demos (Section~\ref{sec:demo});
+  \item a yellow tip reminding that every screen has a \ui{Copy link} button.
+\end{itemize}
+
+% ======================= 3 =======================
+\section{CPU Scheduling Lab}
+
+\shot[0.95\linewidth]{sched_fcfs.png}{The Scheduling Lab in single-algorithm mode (FCFS, convoy example, minute 10). Left: customers and algorithm. Right: timeline, coffee shop, narrator, Gantt chart and metrics.}
+
+\subsection{Layout}
+
+\textbf{Left column --- the inputs.}
+\begin{itemize}
+  \item \ui{Customers} (``Workload'' in technical mode): an editable table with one row per process --- \emph{Walks in at} (arrival), \emph{Order takes} (burst) and \emph{VIP no.} (priority, only used by the Priority algorithms). Up to 10 processes, values 0--99. Rows are numbered P1, P2, \ldots{} in table order. Invalid cells are highlighted and explained, and the last valid run stays on screen meanwhile.
+  \item \ui{How the barista picks} (``Algorithm''): the algorithm selector, a one-line description of its rule, the settings that matter for it (quantum, aging, MFQ levels, boost) and \emph{Time to switch orders} (context-switch overhead, 0--3 ticks).
+  \item \ui{⇄ Compare with another algorithm}: switches to Compare mode (Section~\ref{sec:compare}).
+  \item \ui{House rules}: the conventions the engine follows --- a process arriving at time $t$ can run at time $t$; ties go to the earlier arrival, then the lower PID; preemption only happens for a \emph{strictly} better newcomer.
+\end{itemize}
+
+\textbf{Right column --- the views.}
+\begin{itemize}
+  \item \ui{The coffee shop}: customers outside (not arrived yet), in the line (ready queue), at the counter with the barista (running, with a progress bar of the order) and leaving (finished). Waiting customers change mood with their waiting time: happy, impatient, then \emph{starving} (they shake and are marked in red).
+  \item \ui{Narrator}: explains the current tick and keeps the full story.
+  \item \ui{Gantt chart}: which process used the CPU at each tick; idle time and context switches (hatched) are shown too. Clicking the chart jumps to that time.
+  \item \ui{Metrics}: averages of waiting, turnaround and response time (only over finished processes), CPU utilization, number of context switches, and a per-process table with state, arrival, burst, time left, completion, turnaround, waiting and response.
+\end{itemize}
+
+\begin{algobox}
+\textbf{Formulas used by the metrics.}\quad turnaround $=$ completion $-$ arrival;\quad waiting $=$ turnaround $-$ burst;\quad response $=$ first time on CPU $-$ arrival;\quad CPU utilization $=$ ticks running processes $\div$ elapsed time (idle and context-switch ticks are not useful work).
+\end{algobox}
+
+\subsection{Presets of the Scheduling Lab}
+
+\begin{center}
+\rowcolors{2}{ospale}{white}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Preset} & \textbf{Algorithm} & \textbf{What it shows} \\
+\midrule
+Convoy effect & FCFS & P1 (24) arrives with two short jobs (3, 3). Average waiting time 17. \\
+Shortest Job First & SJF-NP & Four jobs (6, 8, 7, 3) arriving together. Average waiting time 7. \\
+SRTF preemption & SRTF & Arrivals one tick apart; P2 interrupts P1 at time 1. Average waiting 6.5. \\
+Round Robin (q = 4) & RR & The convoy workload with turns of 4. Average waiting drops from 17 to $\approx$5.67. \\
+Priority (non-preemptive) & Priority NP & Five jobs with priorities. Average waiting 8.2. \\
+Starvation and aging & Priority P & P1 has a poor priority and important jobs keep arriving; it starves until time 15. Turn on aging to rescue it. \\
+MFQ: short jobs stay on top & MFQ & A long job sinks through the levels; short newcomers are served from Level 0. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The first five are the Silberschatz textbook exercises; the engine is unit-tested to reproduce their exact average waiting times.
+
+% ---------------- the algorithms ----------------
+\subsection{The scheduling modes (algorithms)}
+
+Each algorithm is a mode of the lab, chosen in the \ui{Algorithm} selector. For each one we give the rule, how it looks in the coffee shop, and what to point out in the presentation.
+
+% FCFS
+\subsubsection{FCFS --- First-Come, First-Served}
+\begin{algobox}
+\textbf{Rule:} serve processes in the order they arrive; a process keeps the CPU until it finishes (non-preemptive).\\
+\textbf{In the coffee shop:} one line, ``first come, first served''. The barista always finishes one order before starting the next.
+\end{algobox}
+\shot{el_fcfs_shop.png}{FCFS at minute 10: Customer 1 (a 24-minute order) is at the counter; Customers 2 and 3, with 3-minute orders, have waited 11 minutes and are \emph{starving}.}
+\shot{el_fcfs_gantt.png}{Gantt chart of the convoy at minute 10: P1 has held the CPU since time 0 and will keep it until 24.}
+\begin{tryit}[What to point out]
+The \textbf{convoy effect}: two quick orders wait behind one long order. Average waiting time is 17. Load the same customers under SJF or Round Robin to see the difference.
+\end{tryit}
+
+% SJF
+\subsubsection{SJF --- Shortest Job First (non-preemptive)}
+\begin{algobox}
+\textbf{Rule:} when the CPU becomes free, pick the ready process with the shortest burst. Once it starts, it is never interrupted.\\
+\textbf{In the coffee shop:} the line is sorted ``smallest order first''.
+\end{algobox}
+\shot{el_sjf_shop.png}{SJF at minute 5 (orders of 6, 8, 7 and 3 minutes). Customer 4 (3 min) was served first; now Customer 1 (6 min) is at the counter.}
+\begin{tryit}[What to point out]
+SJF gives the minimum average waiting time when all jobs are known (7 in this preset), but a long job can wait a long time if short jobs keep arriving.
+\end{tryit}
+
+% SRTF
+\subsubsection{SRTF --- Shortest Remaining Time First (preemptive SJF)}
+\begin{algobox}
+\textbf{Rule:} always run the process with the least time left. A newcomer that needs \emph{strictly} less time than what the running process still has takes the CPU away (preemption).\\
+\textbf{In the coffee shop:} the line is ``least order left first''; the barista puts an order aside when a quicker customer walks in.
+\end{algobox}
+\shot{el_srtf_shop.png}{SRTF at minute 1: Customer 2 (4 min) walked in and has less work than the 7 minutes left on Customer 1's order, so Customer 1 goes back to the line.}
+\shot{el_srtf_narr.png}{The narrator explains the preemption in plain words and names it ``(preemption)''.}
+\begin{tryit}[What to point out]
+Preemption: the narrator says why the running customer was interrupted. When a newcomer is \emph{not} strictly better, it also explains why there was \emph{no} preemption. Average waiting time: 6.5.
+\end{tryit}
+
+% RR
+\subsubsection{Round Robin}
+\begin{algobox}
+\textbf{Rule:} take turns. Each process runs for at most one \textbf{quantum}; if it still needs time it goes to the back of the line.\\
+\textbf{Setting:} \emph{Kitchen timer} (quantum) slider, 1--10 ticks.\\
+\textbf{Conventions:} if the quantum expires at the same tick a new process arrives, the newcomer enters the line first. If nobody else is waiting, the same process continues with a fresh quantum.\\
+\textbf{In the coffee shop:} a kitchen timer counts down under the barista; ``Ding!'' sends the customer to the back of the line.
+\end{algobox}
+\shot{el_rr_shop.png}{Round Robin with a 4-minute timer, minute 8: Customer 3 is at the counter with the kitchen timer running.}
+\shot{el_rr_gantt.png}{The same convoy workload, now in turns of 4: P2 and P3 finish early.}
+\begin{tryit}[What to point out]
+With the same customers as the convoy, average waiting goes from 17 (FCFS) to about 5.67. Move the quantum slider: a very large quantum behaves like FCFS; a very small one causes many context switches.
+\end{tryit}
+
+% Priority
+\subsubsection{Priority (non-preemptive)}
+\begin{algobox}
+\textbf{Rule:} when the CPU is free, pick the best priority. \textbf{Lower number = higher priority.} No interruptions.\\
+\textbf{In the coffee shop:} each customer wears a \emph{VIP} badge; the line is ``best VIP number first (1 before 2)''.
+\end{algobox}
+\shot{el_prio_shop.png}{Priority (non-preemptive), minute 4: customers carry VIP badges and the line is ordered by VIP number.}
+
+\subsubsection{Priority (preemptive) and aging}
+\begin{algobox}
+\textbf{Rule:} always run the best priority; a newcomer with a \emph{strictly} better priority takes the CPU.\\
+\textbf{Aging (optional, both Priority modes):} \emph{``waiting customers move up the VIP list''}. After every $N$ consecutive ticks in the ready queue, a process's effective priority number improves by 1 (never below 0). The table shows both the base and the effective priority.
+\end{algobox}
+\shot{el_priop_shop.png}{Preemptive Priority (starvation preset), minute 9: important customers (VIP 1) keep arriving and Customer 1 (VIP 5) has been waiting 9 minutes.}
+\shot[0.45\linewidth]{el_priop_picker.png}{Algorithm settings for Priority: the aging toggle and its interval.}
+\begin{tryit}[What to point out]
+\textbf{Starvation}: under pure priority, a low-priority process can wait forever. Turn on aging and watch it climb the VIP list until it is served. The demo ``Starvation under Priority, with and without aging'' shows both side by side.
+\end{tryit}
+
+% MFQ
+\subsubsection{MFQ --- Multilevel Feedback Queue}
+\begin{algobox}
+\textbf{Rule:} several queues (levels). New processes enter Level 0. A process that uses its \emph{whole} quantum is \textbf{demoted} one level. A higher level always goes first; a process in a lower level is preempted when someone appears in a higher level and returns to the tail of its current level.\\
+\textbf{Default:} Level 0 = RR with q = 2, Level 1 = RR with q = 4, Level 2 = FCFS.\\
+\textbf{Settings:} number of levels (2--4), quantum of each level, bottom level FCFS or Round Robin, and an optional \emph{priority boost} that sends everyone back to Level 0 every $N$ ticks (off by default).\\
+\textbf{In the coffee shop:} the lines are stacked as \emph{floors}; big orders sink, quick ones finish near the top.
+\end{algobox}
+\shot{el_mfq_shop.png}{MFQ at minute 8: Customer 4 used its whole 2-minute timer on Floor 0 and was sent down to Floor 1; Customer 1 is now served from Floor 1 with a 4-minute timer.}
+\shot[0.45\linewidth]{el_mfq_picker.png}{MFQ settings: floors (levels), timer per floor, bottom-level policy and boost.}
+\begin{tryit}[What to point out]
+MFQ ``learns'' which jobs are long without knowing their bursts in advance: interactive (short) jobs stay on top and get fast response, CPU-heavy jobs sink.
+\end{tryit}
+
+% Technical
+\subsection{Technical-names mode}
+
+Ticking \ui{Show technical names} replaces the drawing with plain labelled discs and every metaphor word with the OS term: \emph{Customer 1} → \emph{P1}, \emph{Barista} → \emph{CPU}, \emph{Line} → \emph{Ready queue}, \emph{Order} → \emph{burst}, \emph{Kitchen timer} → \emph{Quantum}, \emph{Floor} → \emph{Level}, \emph{minute} → \emph{time/tick}. The simulation does not change.
+
+\shot{el_fcfs_tech_shop.png}{The same FCFS moment as before, in technical mode: CPU, ready queue, P1/P2/P3.}
+
+% Compare
+\subsection{Compare mode}\label{sec:compare}
+
+Pressing \ui{⇄ Compare with another algorithm} adds an \ui{Algorithm B} panel. Both algorithms run on the \textbf{same workload}, with \textbf{one shared clock} and one shared time axis on the Gantt charts. \ui{✕ Stop comparing} goes back to one algorithm.
+
+\shot[0.95\linewidth]{cmp_convoy.png}{Compare mode at the end of the convoy demo: FCFS (A) against SJF (B). SJF wins on average waiting (17 vs 3), turnaround and response; the other metrics tie.}
+
+The screen shows:
+\begin{itemize}
+  \item two \textbf{Gantt charts} (A in blue, B in orange) on the same time scale;
+  \item a \textbf{Scoreboard}: average waiting, turnaround and response, CPU utilization, context switches and ``All done at'', each with ``lower\slash higher is better'' and its formula. While playing it shows values \emph{so far}; the trophy for each metric appears only when both runs are finished, because partial averages cover different processes. It ends with a summary such as \emph{``A is better on 0, B on 3, tied on 3. No algorithm is best at everything.''}
+  \item a \textbf{per-process table} of waiting and response time under A and B;
+  \item for each side, the \textbf{CPU}, the \textbf{ready queue(s)} and a short \textbf{``Why?''} narrator for the current tick.
+\end{itemize}
+
+When a Priority algorithm is compared, the default second algorithm is the same one with aging toggled; for FCFS it is SJF; for Round Robin it is FCFS.
+
+% ======================= 4 =======================
+\newpage
+\section{Memory Allocation Lab}
+
+The Memory Lab has three tabs: \ui{Contiguous} (cars on a street), \ui{Paging} (posters in frames) and \ui{Segmentation} (boxes on a shelf). Memory has no clock, so here a \textbf{step} is one operation of the list on the left (``What happens, in order''). The timeline controls move through the steps exactly as they move through ticks in the Scheduling Lab, and each tab opens its own welcome window.
+
+\begin{tryit}[Scope: no virtual memory]
+A process is always placed \emph{completely} when it is allocated. If it does not fit, the request \textbf{fails} and the narrator explains why. Nothing is ever swapped out; there are no page faults or page replacement.
+\end{tryit}
+
+% ---------------- Contiguous ----------------
+\subsection{Contiguous allocation --- the parking-street race}
+
+\shot[0.95\linewidth]{mem_cont_fail.png}{Contiguous tab, ``The car doesn't fit'' preset, step 7: 260 m are free in total, but split into gaps of 100, 120 and 40 m, so Car 5 (200 m) cannot park under any strategy --- external fragmentation.}
+
+\textbf{Inputs (left).} An ordered list of operations: \ui{Car parks} (allocate a process of a given size), \ui{Car leaves} (free it) and \ui{Tow truck} (compact). Rows can be added, moved up/down and deleted. Below, \ui{The street} sets the memory size and the no-parking zone (OS region at address 0). 1 m on the street = 1 KB of memory.
+
+\textbf{The race (centre).} The same operations run under all three strategies at once, on three streets:
+\begin{center}
+\rowcolors{2}{ospale}{white}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Strategy} & \textbf{Rule} \\
+\midrule
+First Fit & Take the first gap that is long enough, starting from address 0. \\
+Best Fit & Take the smallest gap that is long enough (the tightest spot). \\
+Worst Fit & Take the largest gap (leave the biggest leftover). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+Ties go to the lowest address. A car always parks at the start of the chosen gap. When a car leaves, its space merges with any free neighbour (\textbf{coalescing}). A failed car does not retry by itself; add the operation again later.
+
+\textbf{Narrator and Scoreboard.} The narrator explains one strategy at a time (choose it in \emph{Narrate} or by clicking a street name). The scoreboard shows, per strategy: cars placed, failed requests (marked ``frag.'' when the failure is due to external fragmentation, i.e.\ enough total free space but no single gap big enough), number of gaps, largest gap and total free space. The strategy with the fewest failures is marked as leading.
+
+\shot[0.95\linewidth]{mem_cont_compact.png}{The same scenario after the tow truck (compaction, step 8) and the retry (step 9): the cars slide toward the start keeping their order, the free space becomes one 260 m gap, and Car 5 parks. Compaction is animated.}
+
+\textbf{Presets:} \emph{Best Fit fails where First Fit succeeds}; \emph{The car doesn't fit (external fragmentation)}; \emph{Freeing and merging gaps (coalescing)}; and the textbook exercise with partitions 100\slash 500\slash 200\slash 300\slash 600 KB and requests 212, 417, 112, 426 KB, where only Best Fit places all four.
+
+% ---------------- Paging ----------------
+\subsection{Paging --- posters cut into tiles}
+
+\shot[0.95\linewidth]{mem_paging.png}{Paging tab, ``Posters cut into tiles'' preset, step 3: logical address 37 of Poster 1 is split into tile (page) 1 and offset 5; the reassembly map says tile 1 hangs in frame 2, so the physical address is $2 \times 32 + 5 = 69$.}
+
+\textbf{Inputs (left).} Operations: \ui{Hang poster} (allocate a process of $n$ bytes), \ui{Take down} (free) and \ui{Find spot} (translate a logical address). \ui{The wall} sets the memory size (64--1024 B), the \emph{tile size} slider (page size = frame size, a power of 2, keeping 2--64 frames), how many frames the OS keeps, and \emph{Hang tiles in random frames (seeded)}. Without random placement, free frames are used in ascending order.
+
+\textbf{Views.}
+\begin{itemize}
+  \item \ui{Posters cut into tiles}: each process cut into $\lceil \text{size}/\text{page size}\rceil$ pages; the striped part of the last tile is \textbf{internal fragmentation}.
+  \item \ui{The wall of numbered frames}: physical memory; each frame shows the piece of the picture it holds.
+  \item \ui{Reassembly maps (page tables)}: page → frame for every process.
+  \item \ui{Address translation}: animated in stages --- address → split into page and offset → page-table lookup → physical address. A \emph{Decimal/Binary} switch shows the address as \emph{page bits | offset bits}: the offset bits are copied unchanged, only the page bits are replaced by the frame bits. \emph{Try your own} translates any spot on the fly.
+  \item \ui{Numbers}: total and free frames, internal fragmentation, failed requests and address bits.
+\end{itemize}
+
+\begin{algobox}
+page $=\lfloor \text{address}/\text{page size}\rfloor$,\quad offset $=$ address $\bmod$ page size,\quad physical $=$ frame $\times$ page size $+$ offset.\\
+Internal fragmentation $=$ pages $\times$ page size $-$ process size.\\
+An address $\geq$ the process size is a \textbf{trap} (an error), explained by the narrator. Paging never suffers external fragmentation: any free frames will do.
+\end{algobox}
+
+\textbf{Presets:} \emph{Posters cut into tiles} (P3 fails, then fits in scattered frames after P1 leaves); \emph{Address translation in binary}; \emph{Internal fragmentation} (move the page-size slider to compare the waste).
+
+% ---------------- Segmentation ----------------
+\subsection{Segmentation --- boxes on a shelf}
+
+\shot[0.95\linewidth]{mem_seg.png}{Segmentation tab, ``Boxes on a shelf, and a segmentation fault'' preset, step 5: Client 1 reaches 80 bytes into box \#2 (stack), whose limit is 80 (valid offsets 0--79). The hardware traps: segmentation fault.}
+
+\textbf{Inputs (left).} Operations: \ui{Store boxes} (allocate a process given as a list of named segments, e.g.\ \texttt{code 200, data 100, stack 80}), \ui{Collect boxes} (free), \ui{Push together} (compact) and \ui{Reach into box} (translate a logical address \emph{(segment number, offset)}). \ui{The shelf} sets the memory size, the OS region and the fit strategy used to place each segment (First, Best or Worst Fit).
+
+\textbf{Views.}
+\begin{itemize}
+  \item \ui{The shelf}: physical memory with each segment as a labelled box.
+  \item \ui{Segment tables}: per process, segment number, name, \textbf{base} and \textbf{limit}.
+  \item \ui{Address translation}: looks up the segment, checks \emph{offset $<$ limit}, and computes base $+$ offset; otherwise shows the fault. \emph{Try your own} lets you reach into any box.
+  \item \ui{Numbers}: used and free memory, number of gaps, largest gap, failed requests.
+\end{itemize}
+
+\begin{algobox}
+physical $=$ base $+$ offset, valid only if offset $<$ limit.\\
+offset $\geq$ limit → \textbf{segmentation fault}; a segment number not in the table → \textbf{invalid segment} trap.\\
+Allocation is \textbf{all or nothing}: if one segment does not fit, the segments already placed for that process are undone. Segments have different sizes, so segmentation suffers external fragmentation but not internal fragmentation.
+\end{algobox}
+
+\textbf{Presets:} \emph{Boxes on a shelf, and a segmentation fault}; \emph{Fragmented shelf and compaction} (a big box does not fit until compaction slides the boxes together and every base in the segment tables is updated).
+
+\subsection{Technical-names mode in the Memory Lab}
+The same checkbox switches the editors and narrator to OS terms: \emph{Car parks / Car leaves / Tow truck} → \emph{Allocate / Free / Compact}; \emph{Hang poster / Take down / Find spot} → \emph{Allocate / Free / Translate}; \emph{gap} → \emph{hole}; metres → KB and addresses; posters, cars and boxes become plain labelled blocks.
+
+\shot[0.95\linewidth]{mem_paging_tech.png}{The same paging translation as before, in technical mode: pages, frames, page tables and addresses.}
+
+% ======================= 5 =======================
+\newpage
+\section{Demo mode --- the ★ Demo scenarios menu}\label{sec:demo}
+
+\textbf{Demo mode} is the set of ready-made scenarios built for the live presentation. They are reachable in two places: the orange \ui{★ Demo scenarios ▾} button in the banner of \emph{every} screen, and the \emph{Demo scenarios} panel on the Home page. Each entry is a link that opens a fully prepared scenario --- workload, algorithm(s), settings and the exact step to start from --- so the presenter never has to type data during the talk. The menu closes with \texttt{Esc} or by clicking outside.
+
+\shot[0.9\linewidth]{demo_menu.png}{The Demo scenarios menu opened from the banner, grouped by topic.}
+
+\subsection{The seven demos and a suggested script}
+
+\begin{center}
+\small
+\rowcolors{2}{ospale}{white}
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}p{2.7cm}X@{}}
+\toprule
+\textbf{Demo} & \textbf{Opens} & \textbf{What happens} \\
+\midrule
+Convoy effect (FCFS) & Compare: FCFS vs SJF, minute 0 & One long job first, two short ones behind it. Avg waiting 17 (FCFS) vs 3 (SJF). \\
+SJF vs Round Robin: response time & Compare: SJF vs RR q = 2, minute 0 & SJF wins on waiting (5 vs 9.5) and turnaround, but RR gets every process started sooner (avg response 3 vs 5). \\
+Starvation under Priority, with and without aging & Compare: Priority P vs Priority P + aging every 2 & P1 waits 14 minutes without aging, 11 with aging (first response 14 → 8). \\
+MFQ demotion & MFQ (2 / 4 / FCFS), minute 0 & A long job uses its full quantum and sinks level by level; short newcomers are served from Level 0. \\
+External fragmentation in First Fit & Contiguous, step 7 & 260 KB free but a 200 KB request fails; one step later the tow truck compacts and the retry succeeds. \\
+Paging address translation & Paging, step 3 & Logical address 37 → page 1, offset 5 → frame 2 → physical 69, in decimal and binary. \\
+Segmentation fault & Segmentation, step 5 & Offset 80 in a stack segment whose limit is 80: one byte too far, and the hardware traps. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsubsection{1. Convoy effect}
+Press \ui{Play}. On the left Gantt, P1 occupies the CPU for 24 minutes; on the right, SJF serves the two short orders first. At the end, the scoreboard gives the trophies to SJF on waiting, turnaround and response.
+\begin{saybox}
+``Same three customers, two rules. Look at the waiting time: 17 minutes on average with first-come-first-served, 3 with shortest-job-first.''
+\end{saybox}
+
+\subsubsection{2. SJF vs Round Robin}
+\shot[0.85\linewidth]{cmp_sjf_rr.png}{SJF (A) vs Round Robin with q = 2 (B) at the end of the run.}
+\begin{saybox}
+``SJF wins on waiting and turnaround, but Round Robin starts everyone sooner --- that is why interactive systems use time slices. No algorithm is best at everything.''
+\end{saybox}
+
+\subsubsection{3. Starvation and aging}
+Play and watch Customer 1 (VIP 5) become impatient and then starving on the left, while on the right aging moves them up the VIP list.
+\begin{saybox}
+``Pure priority can starve a process forever. Aging slowly improves the priority of whoever waits, so eventually everyone is served.''
+\end{saybox}
+
+\subsubsection{4. MFQ demotion}
+Step through and read the narrator at each \emph{demotion}. Point at the floors: the 12-minute order goes down to the bottom floor, the 2- and 3-minute orders finish from the top floors.
+
+\subsubsection{5. External fragmentation}
+The demo opens at the failed request. Read the red message on each street, then press \ui{Step ▶} twice: compaction (animated) and the successful retry.
+\begin{saybox}
+``260 metres are free, but no single gap is 200 metres long. That is external fragmentation. The tow truck --- compaction --- fixes it, but in a real OS it is expensive.''
+\end{saybox}
+
+\subsubsection{6. Paging translation}
+Use \ui{↻ Replay} in the translation panel to show the stages again, then switch \emph{Decimal → Binary}: the offset bits stay the same, only the page bits become frame bits. Optionally type another spot in \emph{Try your own}.
+
+\subsubsection{7. Segmentation fault}
+Step back once (offset 79: valid, physical $428+79=507$), then forward (offset 80: fault). Then one more step: reaching into box \#1 at offset 200 of a 120-byte heap, and finally box \#3, which does not exist (invalid segment).
+
+\begin{tryit}[Tip for the presentation]
+Every demo also works with \ui{Show technical names} ticked: show the story first, then tick the box and repeat the explanation with the real terms.
+\end{tryit}
+
+% ======================= 6 =======================
+\section{Shareable links}\label{sec:links}
+
+The whole scenario lives in the address bar (after \texttt{\#}), so any state can be shared with \ui{Copy link}. For example:
+
+\begin{center}
+\small\texttt{\#/scheduling?preset=convoy\&w=0.24\_0.3\_0.3\&a=fcfs\&b=sjf-np\&t=0}
+\end{center}
+
+means: Scheduling Lab, convoy preset, workload P1 = (arrival 0, burst 24), P2 = (0, 3), P3 = (0, 3), algorithm A = FCFS, algorithm B = SJF, start at tick 0. Memory links carry the tab, the memory settings, the list of operations and the step. The link includes the scenario, the step, the technical-names setting and (in Contiguous) the narrated strategy. The demo scenarios are built with the same encoder, so they always open correctly.
+
+% ======================= 7 =======================
+\section{Summary of modes}
+
+\begin{center}
+\small
+\rowcolors{2}{ospale}{white}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Mode} & \textbf{Where / how to activate it} \\
+\midrule
+Single-algorithm & Scheduling Lab, default: one algorithm, coffee shop, narrator, Gantt, metrics. \\
+Compare & Scheduling Lab, \ui{⇄ Compare with another algorithm}. \\
+Algorithms & FCFS, SJF-NP, SRTF, Round Robin, Priority NP, Priority P (+ aging), MFQ (+ boost); optional context-switch overhead for all. \\
+Contiguous race & Memory Lab → Contiguous: First, Best and Worst Fit side by side. \\
+Paging & Memory Lab → Paging: frames, page tables, translation in decimal or binary, ascending or seeded random placement. \\
+Segmentation & Memory Lab → Segmentation: segment tables, base/limit translation, traps, choice of fit strategy. \\
+Metaphor / technical & \ui{Show technical names} checkbox, in every lab. \\
+Demo & \ui{★ Demo scenarios} menu or Home page panel: seven prepared scenarios. \\
+Shared link & \ui{Copy link}: reopens exactly the current scenario and step. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\end{document}
