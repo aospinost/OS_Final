@@ -57,7 +57,8 @@ export function computeMetrics(timeline: Timeline, atTick: number = timeline.end
   });
 
   const done = processes.filter((p) => p.completion !== null);
-  const avg = (f: (p: ProcessMetrics) => number | null) => done.reduce((s, p) => s + (f(p) ?? 0), 0) / done.length;
+  // Completed processes always have turnaround, waiting and response.
+  const avg = (f: (p: ProcessMetrics) => number | null) => done.reduce((s, p) => s + f(p)!, 0) / done.length;
 
   let busy = 0;
   for (let i = 0; i < t; i++) if (timeline.snapshots[i].cpu?.kind === 'run') busy++;

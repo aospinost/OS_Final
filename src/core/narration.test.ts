@@ -57,6 +57,31 @@ describe('describeEvent', () => {
     expect(describeEvent(samples['srtf.dispatch'])).toMatch(/arrived earlier/i);
   });
 
+  it('says when a process was the only one ready', () => {
+    expect(describeEvent({ type: 'sjf.dispatch', params: { pid: 1, burst: 3, tieBreak: null, others: [] } })).toMatch(
+      /only ready process/,
+    );
+    expect(
+      describeEvent({ type: 'srtf.dispatch', params: { pid: 1, remaining: 3, tieBreak: null, others: [] } }),
+    ).toMatch(/only ready process/);
+    expect(
+      describeEvent({ type: 'priority.dispatch', params: { pid: 1, priority: 2, tieBreak: null, others: [3] } }),
+    ).toMatch(/best priority, 2/);
+  });
+
+  it('explains a longer newcomer that does not preempt', () => {
+    const text = describeEvent({
+      type: 'srtf.keep',
+      params: { running: 1, remaining: 2, challenger: 2, challengerRemaining: 5 },
+    });
+    expect(text).toMatch(/more than the 2 ticks P1 still needs/);
+  });
+
+  it('lists boosted processes in readable English', () => {
+    expect(describeEvent({ type: 'mfq.boost', params: { pids: [4] } })).toMatch(/^Priority boost: P4 moves back/);
+    expect(describeEvent({ type: 'mfq.boost', params: { pids: [1, 2, 3] } })).toMatch(/P1, P2 and P3 move back/);
+  });
+
   it('describes every event a real run produces', () => {
     const tl = simulate([p(1, 0, 10), p(2, 5, 3), p(3, 20, 1)], { algorithm: { kind: 'mfq' }, contextSwitch: 1 });
     for (const snap of tl.snapshots) for (const e of snap.events) expect(describeEvent(e)).toBeTruthy();

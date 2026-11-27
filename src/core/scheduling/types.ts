@@ -118,7 +118,7 @@ export type TieBreak = 'arrival' | 'pid';
 export interface NarratorEventParams {
   'process.arrive': { pid: Pid; burst: number; priority?: number; level?: number };
   'process.complete': { pid: Pid; time: number; turnaround: number; waiting: number };
-  'cpu.idle': { nextArrival: number | null };
+  'cpu.idle': { nextArrival: number };
   'cpu.contextSwitch': { from: Pid; to: Pid; duration: number };
 
   'fcfs.dispatch': { pid: Pid; arrival: number; tieBreak: TieBreak | null };

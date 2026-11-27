@@ -27,7 +27,7 @@ export function createPriority(preemptive: boolean, aging?: AgingConfig): Schedu
     onBoundary(ctx) {
       if (!aging) return;
       for (const p of [...ready].sort(byKey(prio))) {
-        if ((ageCounter.get(p.pid) ?? 0) < aging.interval) continue;
+        if (ageCounter.get(p.pid)! < aging.interval) continue;
         ageCounter.set(p.pid, 0);
         const from = prio(p);
         const to = Math.max(0, from - 1);
@@ -83,7 +83,7 @@ export function createPriority(preemptive: boolean, aging?: AgingConfig): Schedu
     },
     afterTick() {
       if (!aging) return;
-      for (const p of ready) ageCounter.set(p.pid, (ageCounter.get(p.pid) ?? 0) + 1);
+      for (const p of ready) ageCounter.set(p.pid, ageCounter.get(p.pid)! + 1);
     },
     queues: () => [
       { id: 'ready', label: 'Ready queue (best priority first)', pids: pids([...ready].sort(byKey(prio))) },
@@ -93,6 +93,6 @@ export function createPriority(preemptive: boolean, aging?: AgingConfig): Schedu
 }
 
 function basePriority(p: RuntimeProcess): number {
-  // simulate() validates that every process has a priority for these algorithms.
-  return p.spec.priority ?? 0;
+  // simulate() rejects workloads without priorities for these algorithms.
+  return p.spec.priority!;
 }

@@ -193,8 +193,9 @@ export function simulate(processes: readonly ProcessSpec[], config: SimulationCo
         }
         lastDispatched = next.pid;
       } else if (!wasIdle) {
-        const upcoming = procs.find((p) => p.state === 'not-arrived');
-        ctx.emit({ type: 'cpu.idle', params: { nextArrival: upcoming ? upcoming.arrival : null } });
+        // The CPU can only be idle while some process has not arrived yet (otherwise the run is over).
+        const upcoming = procs.find((p) => p.state === 'not-arrived')!;
+        ctx.emit({ type: 'cpu.idle', params: { nextArrival: upcoming.arrival } });
       }
     }
 

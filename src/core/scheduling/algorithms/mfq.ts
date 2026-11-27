@@ -27,7 +27,7 @@ export function createMfq(levels: readonly MfqLevelConfig[], boostInterval?: num
       const moved: RuntimeProcess[] = [];
       for (let lvl = 1; lvl < queues.length; lvl++) moved.push(...queues[lvl].splice(0));
       const running = ctx.running;
-      if (running && (levelOf.get(running.pid) ?? 0) > 0) {
+      if (running && levelOf.get(running.pid)! > 0) {
         levelOf.set(running.pid, 0);
         ctx.renewSlice();
         moved.push(running);
@@ -44,7 +44,7 @@ export function createMfq(levels: readonly MfqLevelConfig[], boostInterval?: num
       queues[0].push(p);
     },
     shouldPreempt(running, ctx) {
-      const level = levelOf.get(running.pid) ?? 0;
+      const level = levelOf.get(running.pid)!;
       const quantum = levels[level].quantum;
       if (quantum !== null && ctx.sliceUsed >= quantum) {
         if (level < bottom) {
@@ -75,8 +75,7 @@ export function createMfq(levels: readonly MfqLevelConfig[], boostInterval?: num
     pick(ctx) {
       const level = highestNonEmpty();
       if (level === -1) return null;
-      const next = queues[level].shift();
-      if (!next) return null;
+      const next = queues[level].shift()!;
       ctx.emit({ type: 'mfq.dispatch', params: { pid: next.pid, level, quantum: levels[level].quantum } });
       return next;
     },
@@ -86,6 +85,6 @@ export function createMfq(levels: readonly MfqLevelConfig[], boostInterval?: num
         label: levels[i].quantum === null ? `Level ${i} (FCFS)` : `Level ${i} (RR, q=${levels[i].quantum})`,
         pids: pids(q),
       })),
-    extras: (p) => ({ level: levelOf.get(p.pid) ?? 0 }),
+    extras: (p) => ({ level: levelOf.get(p.pid)! }),
   };
 }

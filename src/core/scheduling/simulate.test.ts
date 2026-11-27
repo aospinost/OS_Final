@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { simulate } from './simulate';
+import { simulate, SimulationInputError } from './simulate';
 import { computeMetrics } from './metrics';
 import { ganttString, p } from './testUtils';
 import type { NarratorEventType, ProcessSpec, SimulationConfig, Timeline } from './types';
@@ -152,6 +152,22 @@ describe('MFQ', () => {
     const tl = run([p(1, 0, 3), p(2, 0, 3)], { kind: 'mfq', levels: [{ quantum: 1 }, { quantum: 1 }] });
     expect(ganttString(tl)).toBe('P1[0-1] P2[1-2] P1[2-3] P2[3-4] P1[4-5] P2[5-6]');
     expect(eventTypesAt(tl, 4)).toContain('mfq.quantumExpiredAtBottom');
+  });
+
+  it('a lone process at a bottom RR level keeps the CPU with a fresh quantum', () => {
+    const tl = run([p(1, 0, 3)], { kind: 'mfq', levels: [{ quantum: 1 }, { quantum: 1 }] });
+    expect(ganttString(tl)).toBe('P1[0-3]');
+    expect(tl.snapshots.flatMap((s) => s.events.map((e) => e.type))).not.toContain('mfq.quantumExpiredAtBottom');
+    expect(computeMetrics(tl).contextSwitches).toBe(0);
+  });
+
+  it('boost leaves a running Level-0 process alone and lifts the others', () => {
+    // P1 demoted to Q1 at 2, preempted by P2 (Q0) at 3. Boost at 4 lifts only P1.
+    const tl = run([p(1, 0, 6), p(2, 3, 2)], { kind: 'mfq', boostInterval: 4 });
+    expect(tl.snapshots[4].events).toContainEqual({ type: 'mfq.boost', params: { pids: [1] } });
+    expect(tl.snapshots[4].queues[0].pids).toEqual([1]);
+    expect(tl.snapshots[4].cpu).toEqual({ kind: 'run', pid: 2 });
+    expect(ganttString(tl)).toBe('P1[0-3] P2[3-5] P1[5-8]');
   });
 });
 
@@ -319,12 +335,20 @@ describe('input validation', () => {
     ['zero quantum', [p(1, 0, 1)], { kind: 'rr', quantum: 0 } as const],
     ['no MFQ levels', [p(1, 0, 1)], { kind: 'mfq', levels: [] } as const],
     ['bad aging interval', [p(1, 0, 1, 1)], { kind: 'priority-p', aging: { interval: 0 } } as const],
+    ['non-integer pid', [p(1.5, 0, 1)], { kind: 'fcfs' } as const],
+    ['negative priority', [p(1, 0, 1, -1)], { kind: 'fcfs' } as const],
+    ['zero MFQ quantum', [p(1, 0, 1)], { kind: 'mfq', levels: [{ quantum: 0 }] } as const],
+    ['zero boost interval', [p(1, 0, 1)], { kind: 'mfq', boostInterval: 0 } as const],
   ])('rejects %s', (_name, procs, algorithm) => {
     expect(() => simulate(procs, { algorithm })).toThrow();
   });
 
   it('rejects a negative context switch', () => {
     expect(() => simulate([p(1, 0, 1)], { algorithm: { kind: 'fcfs' }, contextSwitch: -1 })).toThrow();
+  });
+
+  it('rejects a negative maxTicks', () => {
+    expect(() => simulate([p(1, 0, 1)], { algorithm: { kind: 'fcfs' }, maxTicks: -1 })).toThrow(SimulationInputError);
   });
 });
 

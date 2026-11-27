@@ -35,10 +35,7 @@ export function describeEvent(event: NarratorEvent): string {
       return `${P(pid)} finishes at time ${time}. Turnaround (finish − arrival) is ${ticks(turnaround)}; it spent ${ticks(waiting)} waiting.`;
     }
     case 'cpu.idle': {
-      const { nextArrival } = event.params;
-      return nextArrival === null
-        ? 'The CPU is idle: no process is ready.'
-        : `The CPU is idle: no process is ready. The next one arrives at time ${nextArrival}.`;
+      return `The CPU is idle: no process is ready. The next one arrives at time ${event.params.nextArrival}.`;
     }
     case 'cpu.contextSwitch': {
       const { from, to, duration } = event.params;
