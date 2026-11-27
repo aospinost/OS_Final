@@ -1,8 +1,26 @@
-__pycache__/
-*.py[cod]
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Cloudflare Wrangler
+.wrangler/
+
+# Python virtual environment
 .venv/
 venv/
-node_modules/
-dist/
+__pycache__/
+*.py[cod]
+
+# Local scratch / editor / OS
 scratch/
-*.tsbuildinfo
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
