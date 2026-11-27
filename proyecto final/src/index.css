@@ -1,0 +1,180 @@
+/* Classic HTML & CSS Basic / Retro Operating System Style */
+* {
+  box-sizing: border-box;
+  border-radius: 0px !important;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: #C0C0C0;
+  color: #000000;
+  font-family: Arial, Helvetica, Tahoma, sans-serif;
+  font-size: 11px;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre, .font-mono {
+  font-family: 'Courier New', Courier, monospace !important;
+}
+
+/* Classic Windows / X11 Motif 3D Bevels */
+.retro-window {
+  background-color: #C0C0C0;
+  border-top: 2px solid #FFFFFF;
+  border-left: 2px solid #FFFFFF;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  padding: 2px;
+}
+
+.retro-titlebar {
+  background-color: #000080;
+  color: #FFFFFF;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 3px 5px;
+  letter-spacing: 0.5px;
+  user-select: none;
+}
+
+.retro-titlebar-gray {
+  background-color: #808080;
+  color: #FFFFFF;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 2px 4px;
+  user-select: none;
+}
+
+.retro-panel-white {
+  background-color: #FFFFFF;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  padding: 6px;
+  color: #000000;
+}
+
+.retro-panel-inset {
+  background-color: #D4D0C8;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  padding: 4px;
+}
+
+.retro-button {
+  background-color: #C0C0C0;
+  color: #000000;
+  border-top: 2px solid #FFFFFF;
+  border-left: 2px solid #FFFFFF;
+  border-right: 2px solid #404040;
+  border-bottom: 2px solid #404040;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 3px 8px;
+  cursor: pointer;
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.retro-button:hover {
+  background-color: #D4D0C8;
+}
+
+.retro-button:active {
+  border-top: 2px solid #404040;
+  border-left: 2px solid #404040;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  padding: 4px 7px 2px 9px;
+}
+
+.retro-button:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #FFFFFF;
+  cursor: not-allowed;
+  background-color: #C0C0C0;
+}
+
+.retro-select, .retro-input {
+  background-color: #FFFFFF;
+  color: #000000;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  padding: 2px 4px;
+  outline: none;
+}
+
+/* Classic HTML Tables with solid visible borders */
+.retro-table {
+  border-collapse: collapse;
+  width: 100%;
+  border: 1px solid #000000;
+  background-color: #FFFFFF;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+}
+
+.retro-table th {
+  background-color: #D4D0C8;
+  border: 1px solid #808080;
+  padding: 3px 5px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: bold;
+  font-size: 10px;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.retro-table td {
+  border: 1px solid #808080;
+  padding: 2px 5px;
+  color: #000000;
+}
+
+.retro-table tr:hover td {
+  background-color: #FFFFD0;
+}
+
+/* Classic Console / dmesg */
+.retro-console {
+  background-color: #000000;
+  color: #00FF00;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  border-top: 2px solid #808080;
+  border-left: 2px solid #808080;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  padding: 6px;
+  line-height: 1.35;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* Classic RAM Frame Cells */
+.ram-cell {
+  border: 1px solid #000000;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 9px;
+  font-weight: bold;
+  height: 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  user-select: none;
+}
