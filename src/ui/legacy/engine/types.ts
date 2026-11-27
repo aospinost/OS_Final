@@ -1,4 +1,3 @@
-import { MemoryState } from './memoryManager';
 
 export type AppType = 'chrome' | 'spotify' | 'compiler' | 'editor';
 
@@ -26,11 +25,6 @@ export interface PCB {
   completedTick: number | null;
   color: string;
 
-  // --- Gestión de Memoria Virtual del Proceso ---
-  requiredPages: number; // Cantidad total de páginas de memoria virtual necesarias
-  allocatedPages: number[]; // Lista de páginas cargadas actualmente en RAM
-  swappedPages: number[]; // Lista de páginas que están en Swap
-  pageFaultsCount: number;
 
   // --- Síntomas Reales de Comportamiento ---
   consecutiveStarveTicks: number;
@@ -87,7 +81,7 @@ export interface KernelLogEntry {
   id: string;
   tick: number;
   message: string;
-  type: 'info' | 'context_switch' | 'underrun' | 'io' | 'completed' | 'page_fault';
+  type: 'info' | 'context_switch' | 'underrun' | 'io' | 'completed';
   pid?: number;
 }
 
@@ -101,7 +95,6 @@ export interface KernelState {
   terminatedQueue: PCB[];
   allProcesses: PCB[];
   ganttHistory: GanttEntry[];
-  memory: MemoryState;
   metrics: KernelMetrics;
   logs: KernelLogEntry[];
 }

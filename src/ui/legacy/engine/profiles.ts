@@ -31,10 +31,6 @@ export function createProcess(
         completedTick: null,
         color: '#008800', // Verde clásico
 
-        requiredPages: 3, // Requiere 3 marcos de memoria
-        allocatedPages: [],
-        swappedPages: [],
-        pageFaultsCount: 0,
 
         consecutiveStarveTicks: 0,
         audioBufferUnderrun: false,
@@ -72,10 +68,6 @@ export function createProcess(
         completedTick: null,
         color: '#884400', // Marrón / Ámbar clásico
 
-        requiredPages: 4, // Requiere 4 páginas de memoria
-        allocatedPages: [],
-        swappedPages: [],
-        pageFaultsCount: 0,
 
         consecutiveStarveTicks: 0,
         audioBufferUnderrun: false,
@@ -120,10 +112,6 @@ export function createProcess(
         completedTick: null,
         color: '#0055AA', // Azul clásico X11
 
-        requiredPages: 6, // Consume mucha memoria RAM (6 páginas)
-        allocatedPages: [],
-        swappedPages: [],
-        pageFaultsCount: 0,
 
         consecutiveStarveTicks: 0,
         audioBufferUnderrun: false,
@@ -160,10 +148,6 @@ export function createProcess(
         completedTick: null,
         color: '#880088', // Magenta / Púrpura retro
 
-        requiredPages: 1, // Ultra-ligero (1 página)
-        allocatedPages: [],
-        swappedPages: [],
-        pageFaultsCount: 0,
 
         consecutiveStarveTicks: 0,
         audioBufferUnderrun: false,
