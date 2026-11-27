@@ -38,7 +38,7 @@ export type AlgorithmConfig =
   | { kind: 'rr'; quantum: number }
   | { kind: 'priority-np'; aging?: AgingConfig }
   | { kind: 'priority-p'; aging?: AgingConfig }
-  | { kind: 'mfq'; levels?: MfqLevelConfig[]; boostInterval?: number };
+  | { kind: 'mfq'; levels?: readonly MfqLevelConfig[]; boostInterval?: number };
 
 export type AlgorithmKind = AlgorithmConfig['kind'];
 
