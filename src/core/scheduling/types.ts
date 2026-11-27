@@ -163,6 +163,11 @@ export interface Snapshot {
   events: NarratorEvent[];
   /** Context switches so far. */
   contextSwitches: number;
+  /**
+   * Ticks the running process has used of its current quantum, counting this
+   * tick. 0 when the CPU is idle, switching, or the run is over.
+   */
+  sliceUsed: number;
 }
 
 export interface Timeline {

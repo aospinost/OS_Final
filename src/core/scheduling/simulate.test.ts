@@ -187,6 +187,11 @@ describe('Round Robin', () => {
     expect(eventTypesAt(tl, 2)).toContain('rr.quantumRenewed');
     expect(computeMetrics(tl).contextSwitches).toBe(0);
   });
+
+  it('reports how much of the quantum is used, and resets it on renewal', () => {
+    const tl = run([p(1, 0, 5)], { kind: 'rr', quantum: 2 });
+    expect(tl.snapshots.map((s) => s.sliceUsed)).toEqual([1, 2, 1, 2, 1, 0]);
+  });
 });
 
 describe('idle gaps', () => {
@@ -308,6 +313,13 @@ describe('timeline structure', () => {
     const copy = structuredClone(input);
     simulate(input, { algorithm: { kind: 'srtf' } });
     expect(input).toEqual(copy);
+  });
+
+  it('reports sliceUsed as 0 while idle or switching', () => {
+    const idle = run([p(1, 2, 1)], { kind: 'fcfs' });
+    expect(idle.snapshots.map((s) => s.sliceUsed)).toEqual([0, 0, 1, 0]);
+    const sw = run([p(1, 0, 1), p(2, 0, 1)], { kind: 'fcfs' }, { contextSwitch: 1 });
+    expect(sw.snapshots.map((s) => s.sliceUsed)).toEqual([1, 0, 1, 0]);
   });
 
   it('handles an empty workload', () => {

@@ -128,6 +128,7 @@ export function simulate(processes: readonly ProcessSpec[], config: SimulationCo
     gantt: gantt.map((s) => ({ ...s })),
     events,
     contextSwitches,
+    sliceUsed: cpu?.kind === 'run' ? sliceUsed : 0,
   });
 
   for (; ; time++) {

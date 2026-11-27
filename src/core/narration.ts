@@ -2,7 +2,7 @@
  * The single place where structured narrator events become plain English
  * (CLAUDE.md §4.1). Written for someone who knows nothing about OS scheduling.
  */
-import type { NarratorEvent, Pid, TieBreak } from './scheduling/types';
+import type { NarratorEvent, Pid, Snapshot, TieBreak } from './scheduling/types';
 
 const P = (pid: Pid) => `P${pid}`;
 const ticks = (n: number) => `${n} tick${n === 1 ? '' : 's'}`;
@@ -131,4 +131,19 @@ export function describeEvent(event: NarratorEvent): string {
       return `Priority boost: ${list(pids)} ${pids.length === 1 ? 'moves' : 'move'} back to Level 0, so long jobs cannot starve.`;
     }
   }
+}
+
+/**
+ * Everything the narrator says about one snapshot: one sentence per event, or,
+ * on a tick where nothing new happened, a sentence about what simply continues.
+ */
+export function describeTick(snapshot: Snapshot): string[] {
+  if (snapshot.events.length > 0) return snapshot.events.map(describeEvent);
+  const cpu = snapshot.cpu;
+  if (cpu === null) return ['The run is over.'];
+  if (cpu.kind === 'idle') return ['The CPU is still idle, waiting for the next process to arrive.'];
+  if (cpu.kind === 'switch') return [`The context switch to ${P(cpu.pid)} continues. The CPU does no useful work yet.`];
+  const remaining = snapshot.processes.find((p) => p.pid === cpu.pid)!.remaining;
+  const after = remaining === 0 ? 'This is its last tick.' : `After this tick it still needs ${ticks(remaining)}.`;
+  return [`Nothing new happens, so ${P(cpu.pid)} keeps the CPU. ${after}`];
 }

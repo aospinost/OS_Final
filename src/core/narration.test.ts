@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeEvent } from './narration';
+import { describeEvent, describeTick } from './narration';
 import { simulate } from './scheduling/simulate';
 import { p } from './scheduling/testUtils';
 import type { NarratorEvent, NarratorEventType } from './scheduling/types';
@@ -85,5 +85,32 @@ describe('describeEvent', () => {
   it('describes every event a real run produces', () => {
     const tl = simulate([p(1, 0, 10), p(2, 5, 3), p(3, 20, 1)], { algorithm: { kind: 'mfq' }, contextSwitch: 1 });
     for (const snap of tl.snapshots) for (const e of snap.events) expect(describeEvent(e)).toBeTruthy();
+  });
+});
+
+describe('describeTick', () => {
+  it('uses the events when there are any', () => {
+    const tl = simulate([p(1, 0, 2)], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(tl.snapshots[0])).toEqual(tl.snapshots[0].events.map(describeEvent));
+  });
+
+  it('explains a quiet tick of the running process', () => {
+    const tl = simulate([p(1, 0, 3)], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(tl.snapshots[1])).toEqual([
+      'Nothing new happens, so P1 keeps the CPU. After this tick it still needs 1 tick.',
+    ]);
+    expect(describeTick(tl.snapshots[2])[0]).toMatch(/This is its last tick\.$/);
+  });
+
+  it('explains continuing idle time and context switches', () => {
+    const idle = simulate([p(1, 3, 1)], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(idle.snapshots[1])[0]).toMatch(/still idle/);
+    const sw = simulate([p(1, 0, 1), p(2, 0, 1)], { algorithm: { kind: 'fcfs' }, contextSwitch: 2 });
+    expect(describeTick(sw.snapshots[2])[0]).toMatch(/^The context switch to P2 continues/);
+  });
+
+  it('says the run is over on a final snapshot without events', () => {
+    const empty = simulate([], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(empty.snapshots[0])).toEqual(['The run is over.']);
   });
 });
