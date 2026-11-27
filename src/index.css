@@ -54,6 +54,34 @@ body {
   }
 }
 
+/*
+ * Presenter mode (toggled on <html>): everything sized in rem grows, and the
+ * greys used for secondary text and borders get darker for a projector.
+ * Tailwind v4 colour utilities read these variables, so overriding them is enough.
+ */
+html.presenter {
+  font-size: 19px;
+  --color-slate-50: #ffffff;
+  --color-slate-200: #94a3b8;
+  --color-slate-300: #64748b;
+  --color-slate-400: #475569;
+  --color-slate-500: #334155;
+  --color-slate-600: #1e293b;
+  --color-slate-700: #0f172a;
+  --color-indigo-50: #e0e7ff;
+  --color-indigo-700: #3730a3;
+}
+
+/* Pixel-sized captions would not grow with the root size. */
+html.presenter .text-\[10px\],
+html.presenter .text-\[11px\] {
+  font-size: 0.75rem;
+}
+
+html.presenter :focus-visible {
+  outline-width: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

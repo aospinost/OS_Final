@@ -2,42 +2,33 @@
  * Memory Lab (CLAUDE.md §5): contiguous allocation, paging and segmentation,
  * each with the same step controls and narrator as the Scheduling Lab.
  * No virtual memory: a process is placed completely or the request fails.
+ * The active tab keeps its whole scenario in the URL (see state/memoryShare.ts).
  */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { readMemoryShare, type MemoryTab } from '../state/memoryShare';
+import { readQuery } from '../state/query';
 import { routeHref } from '../state/route';
+import { HeaderTools } from '../ui/HeaderTools';
 import { ContiguousTab } from './memory/ContiguousTab';
 import { PagingTab } from './memory/PagingTab';
 import { SegmentationTab } from './memory/SegmentationTab';
 
-const TABS = [
+const TABS: readonly { id: MemoryTab; label: string; metaphor: string }[] = [
   { id: 'contiguous', label: 'Contiguous', metaphor: 'parking street' },
   { id: 'paging', label: 'Paging', metaphor: 'poster tiles' },
   { id: 'segmentation', label: 'Segmentation', metaphor: 'boxes on a shelf' },
-] as const;
-
-type TabId = (typeof TABS)[number]['id'];
-
-function tabFromHash(): TabId {
-  const query = window.location.hash.split('?')[1] ?? '';
-  const tab = new URLSearchParams(query).get('tab');
-  return TABS.find((t) => t.id === tab)?.id ?? 'contiguous';
-}
+];
 
 export function MemoryScreen() {
-  const [tab, setTab] = useState<TabId>(tabFromHash);
-  const [technical, setTechnical] = useState(false);
+  const [shared] = useState(() => readMemoryShare(readQuery()));
+  const [tab, setTab] = useState<MemoryTab>(shared.tab);
+  const [technical, setTechnical] = useState(shared.technical);
 
-  // Follow links that change the tab while this screen is open.
-  useEffect(() => {
-    const onChange = () => setTab(tabFromHash());
-    window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
-  }, []);
-
-  useEffect(() => {
-    const hash = `${routeHref('memory')}?tab=${tab}`;
-    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-  }, [tab]);
+  // Only the tab named in the link starts from the shared scenario.
+  const initialFor = (t: MemoryTab) =>
+    t !== shared.tab
+      ? {}
+      : { rows: shared.rows, presetId: shared.presetId, tick: shared.tick, focus: shared.focus };
 
   return (
     <div className="min-h-screen">
@@ -70,7 +61,7 @@ export function MemoryScreen() {
             </button>
           ))}
         </div>
-        <label className="ml-auto flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+        <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"
             checked={technical}
@@ -79,12 +70,17 @@ export function MemoryScreen() {
           />
           Show technical names
         </label>
+        <HeaderTools />
       </header>
 
       <div id="memory-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="p-3">
-        {tab === 'contiguous' && <ContiguousTab technical={technical} />}
-        {tab === 'paging' && <PagingTab technical={technical} />}
-        {tab === 'segmentation' && <SegmentationTab technical={technical} />}
+        {tab === 'contiguous' && (
+          <ContiguousTab technical={technical} initial={{ ...initialFor('contiguous'), settings: shared.contiguous }} />
+        )}
+        {tab === 'paging' && <PagingTab technical={technical} initial={{ ...initialFor('paging'), settings: shared.paging }} />}
+        {tab === 'segmentation' && (
+          <SegmentationTab technical={technical} initial={{ ...initialFor('segmentation'), settings: shared.segmentation }} />
+        )}
       </div>
     </div>
   );

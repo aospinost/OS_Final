@@ -1,7 +1,7 @@
 /**
  * Play / pause / step / step back / scrub / speed
  * (adapted from the legacy simulation controls).
- * Keyboard: Space play/pause, ←/→ step, R reset (ignored while typing in a field).
+ * Keyboard: Space play/pause, ←/→ step, R/Home reset, End jump to the end (ignored while typing in a field).
  */
 import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import { useEffect } from 'react';
@@ -30,7 +30,8 @@ export function TimelineControls({ playback: pb, label }: TimelineControlsProps)
       if (e.key === ' ') pb.togglePlay();
       else if (e.key === 'ArrowRight') pb.stepForward();
       else if (e.key === 'ArrowLeft') pb.stepBack();
-      else if (e.key === 'r' || e.key === 'R') pb.reset();
+      else if (e.key === 'r' || e.key === 'R' || e.key === 'Home') pb.reset();
+      else if (e.key === 'End') pb.toEnd();
       else return;
       e.preventDefault();
     };

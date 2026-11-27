@@ -15,6 +15,13 @@ export interface Scenario<Settings, Run> {
   errors: string[];
 }
 
+/** Starting state from a shared link; missing parts come from the first preset. */
+export interface InitialScenario<Settings> {
+  rows?: OpRow[];
+  settings?: Settings;
+  presetId?: string;
+}
+
 interface Preset<Settings> {
   id: string;
   settings: Settings;
@@ -30,11 +37,15 @@ export function useScenario<Settings, Op, Run>(
   parse: (rows: readonly OpRow[]) => ParseResult<Op>,
   simulate: (settings: Settings, operations: Op[]) => Run,
   onLoad?: () => void,
+  initial: InitialScenario<Settings> = {},
 ): Scenario<Settings, Run> {
   const first = presets[0];
-  const [rows, setRowsRaw] = useState<OpRow[]>(() => first.rows.map((r) => ({ ...r })));
-  const [settings, setSettings] = useState<Settings>(first.settings);
-  const [presetId, setPresetId] = useState<string | null>(first.id);
+  const [rows, setRowsRaw] = useState<OpRow[]>(() => (initial.rows ?? first.rows).map((r) => ({ ...r })));
+  const [settings, setSettings] = useState<Settings>(initial.settings ?? first.settings);
+  // A shared custom scenario has no preset; a shared preset keeps its description.
+  const [presetId, setPresetId] = useState<string | null>(
+    initial.presetId !== undefined ? initial.presetId : initial.rows ? null : first.id,
+  );
 
   const result = useMemo(() => {
     const { operations, errors } = parse(rows);

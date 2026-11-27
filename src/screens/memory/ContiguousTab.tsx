@@ -21,8 +21,10 @@ import {
   STRATEGY_RULE,
   type ContiguousSettings,
 } from './contiguousModel';
+import { memoryParams } from '../../state/memoryShare';
+import { useSyncHash } from '../../state/useSyncHash';
 import { NumberSetting, TabFrame } from './TabFrame';
-import { useScenario } from './useScenario';
+import { useScenario, type InitialScenario } from './useScenario';
 
 type Race = Record<FitStrategy, ContiguousTimeline>;
 
@@ -65,20 +67,33 @@ function laneOutcome(step: ContiguousStep, technical: boolean): { tone: 'ok' | '
   return null;
 }
 
-export function ContiguousTab({ technical }: { technical: boolean }) {
+interface ContiguousTabProps {
+  technical: boolean;
+  initial?: InitialScenario<ContiguousSettings> & { tick?: number; focus?: FitStrategy };
+}
+
+export function ContiguousTab({ technical, initial = {} }: ContiguousTabProps) {
   const simulate = useCallback(runRace, []);
-  const [focus, setFocus] = useState<FitStrategy>('first-fit');
+  const [focus, setFocus] = useState<FitStrategy>(initial.focus ?? 'first-fit');
   const [resetKey, setResetKey] = useState(0);
-  const scenario = useScenario(CONTIGUOUS_PRESETS, parseContiguousRows, simulate, () => setResetKey((k) => k + 1));
+  const scenario = useScenario(CONTIGUOUS_PRESETS, parseContiguousRows, simulate, () => setResetKey((k) => k + 1), initial);
   const race = scenario.run;
   const stepsCount = race ? race['first-fit'].steps.length : 1;
-  const playback = usePlayback(stepsCount - 1);
+  const playback = usePlayback(stepsCount - 1, initial.tick ?? 0);
   const step = playback.tick;
   const [lastReset, setLastReset] = useState(resetKey);
   if (lastReset !== resetKey) {
     setLastReset(resetKey);
     playback.reset();
   }
+
+  useSyncHash(
+    'memory',
+    memoryParams(
+      { tab: 'contiguous', rows: scenario.rows, settings: scenario.settings, presetId: scenario.presetId, tick: step, focus },
+      technical,
+    ),
+  );
 
   const strip = useMemo(
     () =>

@@ -24,8 +24,10 @@ import {
   segmentationOutcome,
   type SegmentationSettings,
 } from './segmentationModel';
+import { memoryParams } from '../../state/memoryShare';
+import { useSyncHash } from '../../state/useSyncHash';
 import { NumberSetting, TabFrame } from './TabFrame';
-import { useScenario } from './useScenario';
+import { useScenario, type InitialScenario } from './useScenario';
 
 function runSegmentation(settings: SegmentationSettings, ops: SegmentationOperation[]): SegmentationTimeline {
   return simulateSegmentation(settings, ops);
@@ -38,12 +40,18 @@ interface CustomQuery {
   offset: number;
 }
 
-export function SegmentationTab({ technical }: { technical: boolean }) {
+export function SegmentationTab({
+  technical,
+  initial = {},
+}: {
+  technical: boolean;
+  initial?: InitialScenario<SegmentationSettings> & { tick?: number };
+}) {
   const simulate = useCallback(runSegmentation, []);
   const [resetKey, setResetKey] = useState(0);
-  const scenario = useScenario(SEGMENTATION_PRESETS, parseSegmentationRows, simulate, () => setResetKey((k) => k + 1));
+  const scenario = useScenario(SEGMENTATION_PRESETS, parseSegmentationRows, simulate, () => setResetKey((k) => k + 1), initial);
   const timeline = scenario.run;
-  const playback = usePlayback(timeline ? timeline.steps.length - 1 : 0);
+  const playback = usePlayback(timeline ? timeline.steps.length - 1 : 0, initial.tick ?? 0);
   const [lastReset, setLastReset] = useState(resetKey);
   if (lastReset !== resetKey) {
     setLastReset(resetKey);
@@ -52,6 +60,13 @@ export function SegmentationTab({ technical }: { technical: boolean }) {
   const stepIndex = playback.tick;
   const step = timeline?.steps[stepIndex];
   const tables = step?.segmentTables ?? [];
+  useSyncHash(
+    'memory',
+    memoryParams(
+      { tab: 'segmentation', rows: scenario.rows, settings: scenario.settings, presetId: scenario.presetId, tick: stepIndex },
+      technical,
+    ),
+  );
 
   const [custom, setCustom] = useState<CustomQuery | null>(null);
   const [draftPid, setDraftPid] = useState('');

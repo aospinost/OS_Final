@@ -136,3 +136,24 @@ No virtual memory anywhere (CLAUDE.md §2). A process is placed completely when 
 - Paging page-size slider offers powers of 2 giving **2 to 64 frames**, so the frame grid stays readable on a projector.
 - Translation panels animate in stages (address → split → table lookup → result). "Try your own" translates any address against the current step's tables with the core's pure `translatePageAddress` / `translateSegmentAddress`; it is not added to the timeline.
 - Segment lists are typed as `name size, name size` (`:` or `=` also accepted). A segment's number is its position in the list.
+
+## Compare mode, shareable URLs, presenter mode (2026-11-27)
+
+### Shareable URLs
+- The whole scenario lives in the hash after `?`, readable and short: `#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=sjf-np&t=0`. Formats are documented at the top of `src/state/schedulingShare.ts` and `src/state/memoryShare.ts`.
+- Fields are joined with `.` and lists with `_`; every user-typed field is escaped so only letters, digits and `%XX` remain (numbers stay readable).
+- Screens keep the hash equal to their state with `history.replaceState` (no history entry per tick, no `hashchange`). So "Copy link" simply copies the address bar.
+- A real navigation (clicked link, back/forward, pasted URL) fires `hashchange`; the app then **remounts** the screen, which reads its starting state from the hash. Missing or invalid parts fall back to the first preset or the defaults; invalid table cells are kept as text and shown as normal input errors.
+- Only the scenario, step/tick, technical names, presenter flag and narrated strategy are shared. UI details (open log, decimal/binary toggle) are not.
+
+### Compare mode (scheduling)
+- Two algorithms run on the same workload with **one shared clock** (the tick runs to the later end) and **one shared Gantt time axis**.
+- The scoreboard shows values "so far" while playing and marks the better side per metric only when both runs are finished, because partial averages cover different processes. Lower is better for times and switches, higher for CPU utilization; differences below 0.001 are ties.
+
+### Presenter mode
+- Turned on by the header button, the **P** key, or `present` in the URL. A link without `present` never turns it off (so demo links work mid-talk).
+- Root font size 19 px (everything in rem grows), darker greys via Tailwind v4 colour variables, thicker focus outlines. The editor column is hidden; **E** or "Show editor" brings it back.
+- Global keys: P, E, ? (help), Esc. Timeline keys: Space, ←/→, R/Home, End. All are ignored while typing in a field.
+
+### Demo scenarios
+- Defined in `src/state/demos.ts` with the same encoders as "Copy link", and tested so every link opens an error-free scenario at the intended event.

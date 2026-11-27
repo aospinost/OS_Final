@@ -4,6 +4,7 @@
  */
 import { ListOrdered, Settings2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { useEditorHidden } from '../../state/presenter';
 import { Panel } from '../../ui/Panel';
 import { TimelineControls } from '../../ui/TimelineControls';
 import type { Playback } from '../../ui/usePlayback';
@@ -27,14 +28,15 @@ interface TabFrameProps {
 
 export function TabFrame({ scenario, presets, kinds, settings, help, playback, strip, children }: TabFrameProps) {
   const preset = presets.find((p) => p.id === scenario.presetId);
+  const editorHidden = useEditorHidden();
   const step = playback.tick;
   const last = strip.length - 1;
   const label =
     scenario.run === null ? '' : step === 0 ? `step 0 of ${last} · start` : `step ${step} of ${last} · ${strip[step]?.label ?? ''}`;
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[340px_minmax(0,1fr)]">
-      <aside className="order-2 flex flex-col gap-3 lg:order-none">
+    <div className={`grid gap-3 ${editorHidden ? '' : 'lg:grid-cols-[340px_minmax(0,1fr)]'}`}>
+      <aside hidden={editorHidden} className="order-2 flex flex-col gap-3 lg:order-none">
         <Panel title="Scenario" icon={<ListOrdered size={16} />}>
           <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">
             Preset

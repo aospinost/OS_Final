@@ -4,6 +4,7 @@
  * playing; only the part up to the current tick is drawn.
  */
 import { BarChart3 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { GanttSegment, Timeline } from '../../core/scheduling/types';
 import { Panel } from '../Panel';
 import { hatched, processColor } from '../processColors';
@@ -12,6 +13,9 @@ interface GanttChartProps {
   timeline: Timeline;
   tick: number;
   onSelectTick?: (tick: number) => void;
+  /** Draw the axis up to this time instead of this run's end (compare mode: same scale on both sides). */
+  axisEnd?: number;
+  title?: ReactNode;
 }
 
 const MIN_TICK_PX = 18;
@@ -35,8 +39,9 @@ function segmentTitle(s: GanttSegment): string {
   return `P${s.pid} runs ${span}`;
 }
 
-export function GanttChart({ timeline, tick, onSelectTick }: GanttChartProps) {
-  const total = Math.max(timeline.endTime, 1);
+export function GanttChart({ timeline, tick: rawTick, onSelectTick, axisEnd, title = 'Gantt chart' }: GanttChartProps) {
+  const total = Math.max(axisEnd ?? timeline.endTime, timeline.endTime, 1);
+  const tick = Math.min(rawTick, timeline.endTime);
   const segments = timeline.snapshots[tick].gantt;
   const isFinal = tick >= timeline.endTime;
   const pct = (t: number) => `${(t / total) * 100}%`;
@@ -47,7 +52,7 @@ export function GanttChart({ timeline, tick, onSelectTick }: GanttChartProps) {
 
   return (
     <Panel
-      title="Gantt chart"
+      title={title}
       icon={<BarChart3 size={16} />}
       aside={
         <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
@@ -93,7 +98,7 @@ export function GanttChart({ timeline, tick, onSelectTick }: GanttChartProps) {
             {/* Click to jump */}
             {onSelectTick && (
               <div className="absolute inset-0 flex">
-                {Array.from({ length: timeline.endTime }, (_, t) => (
+                {Array.from({ length: total }, (_, t) => (
                   <button
                     key={t}
                     type="button"
@@ -115,7 +120,7 @@ export function GanttChart({ timeline, tick, onSelectTick }: GanttChartProps) {
               </span>
             ))}
             {!boundaries.has(timeline.endTime) && (
-              <span className="absolute -translate-x-1/2 text-slate-400" style={{ left: '100%' }}>
+              <span className="absolute -translate-x-1/2 text-slate-400" style={{ left: pct(timeline.endTime) }}>
                 {timeline.endTime}
               </span>
             )}

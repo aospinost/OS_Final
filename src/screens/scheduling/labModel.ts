@@ -284,3 +284,17 @@ export function presetRows(preset: Preset): ProcessRow[] {
 export function presetSettings(preset: Preset): LabSettings {
   return { ...DEFAULT_SETTINGS, ...preset.settings };
 }
+
+/** Short name of an algorithm with the settings that matter, e.g. "RR (q = 4)", "Priority P + aging/2". */
+export function settingsLabel(s: LabSettings): string {
+  const base = algorithmInfo(s.algorithm).short;
+  const parts: string[] = [];
+  if (s.algorithm === 'rr') parts.push(`q = ${s.quantum}`);
+  if (usesPriority(s.algorithm)) parts.push(s.agingEnabled ? `aging every ${s.agingInterval}` : 'no aging');
+  if (s.algorithm === 'mfq') {
+    parts.push(s.mfqLevels.map((l) => (l.quantum === null ? 'FCFS' : `q${l.quantum}`)).join(' / '));
+    if (s.boostEnabled) parts.push(`boost every ${s.boostInterval}`);
+  }
+  if (s.contextSwitch > 0) parts.push(`CS ${s.contextSwitch}`);
+  return parts.length === 0 ? base : `${base} (${parts.join(', ')})`;
+}

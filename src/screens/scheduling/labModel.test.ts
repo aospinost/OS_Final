@@ -9,6 +9,7 @@ import {
   PRESETS,
   presetRows,
   presetSettings,
+  settingsLabel as label,
   toAlgorithmConfig,
   usesPriority,
 } from './labModel';
@@ -101,5 +102,18 @@ describe('toAlgorithmConfig', () => {
   it('builds default MFQ levels with an FCFS bottom level', () => {
     expect(defaultMfqLevels(3)).toEqual([{ quantum: 2 }, { quantum: 4 }, { quantum: null }]);
     expect(defaultMfqLevels(1)).toEqual([{ quantum: null }]);
+  });
+});
+
+describe('settingsLabel', () => {
+  it('names the algorithm with the settings that matter', () => {
+    expect(label({ ...DEFAULT_SETTINGS, algorithm: 'fcfs' })).toBe('FCFS');
+    expect(label({ ...DEFAULT_SETTINGS, algorithm: 'rr', quantum: 4 })).toBe('RR (q = 4)');
+    expect(label({ ...DEFAULT_SETTINGS, algorithm: 'priority-p', agingEnabled: true, agingInterval: 2 })).toBe(
+      'Priority P (aging every 2)',
+    );
+    expect(label({ ...DEFAULT_SETTINGS, algorithm: 'mfq', boostEnabled: true, boostInterval: 9, contextSwitch: 1 })).toBe(
+      'MFQ (q2 / q4 / FCFS, boost every 9, CS 1)',
+    );
   });
 });

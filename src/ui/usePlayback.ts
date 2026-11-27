@@ -18,14 +18,16 @@ export interface Playback {
   stepForward: () => void;
   stepBack: () => void;
   reset: () => void;
+  toEnd: () => void;
 }
 
 /**
  * Chooses which precomputed snapshot is shown (0…last). The simulation itself
  * never changes; play/pause/step/scrub only move this index.
+ * `initialTick` is where a shared link opens (clamped to the run).
  */
-export function usePlayback(last: number): Playback {
-  const [rawTick, setRawTick] = useState(0);
+export function usePlayback(last: number, initialTick = 0): Playback {
+  const [rawTick, setRawTick] = useState(initialTick);
   const [playing, setPlaying] = useState(false);
   const [speedIndex, setSpeedIndex] = useState(1);
   const tick = Math.min(rawTick, last);
@@ -67,6 +69,10 @@ export function usePlayback(last: number): Playback {
     reset: () => {
       setPlaying(false);
       setRawTick(0);
+    },
+    toEnd: () => {
+      setPlaying(false);
+      setRawTick(last);
     },
   };
 }

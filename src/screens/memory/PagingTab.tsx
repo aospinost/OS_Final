@@ -32,8 +32,10 @@ import {
   toPagingConfig,
   type PagingSettings,
 } from './pagingModel';
+import { memoryParams } from '../../state/memoryShare';
+import { useSyncHash } from '../../state/useSyncHash';
 import { NumberSetting, TabFrame } from './TabFrame';
-import { useScenario } from './useScenario';
+import { useScenario, type InitialScenario } from './useScenario';
 
 function runPaging(settings: PagingSettings, ops: PagingOperation[]): PagingTimeline {
   return simulatePaging(toPagingConfig(settings), ops);
@@ -45,12 +47,12 @@ interface CustomQuery {
   address: number;
 }
 
-export function PagingTab({ technical }: { technical: boolean }) {
+export function PagingTab({ technical, initial = {} }: { technical: boolean; initial?: InitialScenario<PagingSettings> & { tick?: number } }) {
   const simulate = useCallback(runPaging, []);
   const [resetKey, setResetKey] = useState(0);
-  const scenario = useScenario(PAGING_PRESETS, parsePagingRows, simulate, () => setResetKey((k) => k + 1));
+  const scenario = useScenario(PAGING_PRESETS, parsePagingRows, simulate, () => setResetKey((k) => k + 1), initial);
   const timeline = scenario.run;
-  const playback = usePlayback(timeline ? timeline.steps.length - 1 : 0);
+  const playback = usePlayback(timeline ? timeline.steps.length - 1 : 0, initial.tick ?? 0);
   const [lastReset, setLastReset] = useState(resetKey);
   if (lastReset !== resetKey) {
     setLastReset(resetKey);
@@ -58,6 +60,10 @@ export function PagingTab({ technical }: { technical: boolean }) {
   }
   const stepIndex = playback.tick;
   const step = timeline?.steps[stepIndex];
+  useSyncHash(
+    'memory',
+    memoryParams({ tab: 'paging', rows: scenario.rows, settings: scenario.settings, presetId: scenario.presetId, tick: stepIndex }, technical),
+  );
 
   const [binary, setBinary] = useState(false);
   const [custom, setCustom] = useState<CustomQuery | null>(null);
