@@ -61,7 +61,7 @@ Design principles (PhET):
    │  └─ narration.ts        # structured narrator events -> plain-English explanations
    ├─ ui/                    # reusable React components (Gantt, queues, memory bar, tables...)
    ├─ screens/               # Home, Scheduling{Intro,Lab,Challenge}, Memory{...}
-   ├─ state/                 # URL share-state encode/decode, presenter mode
+   ├─ state/                 # URL share-state encode/decode
    └─ main.tsx / App.tsx
 ```
 
@@ -129,11 +129,11 @@ Features, in priority order:
 3. Editable input table (arrival, burst, priority; or memory requests) **plus** presets that reproduce classic exercises.
 4. **Compare mode**: same workload, two algorithms side by side with scoreboards.
 5. **Shareable URLs**: full scenario + screen + tick encoded in the URL hash, so a single link opens a prepared demo.
-6. **Presenter mode**: large fonts, high contrast, keyboard shortcuts (Space play/pause, ←/→ step, R reset).
+6. ~~Presenter mode~~ — removed at the project owner's request (2026-11-27). Keyboard shortcuts on the timeline stay (Space play/pause, ←/→ step, R reset).
 7. Intro screens (one concept each, guided).
 8. Challenge screens: **predict-then-reveal** Gantt, **"you are the scheduler"** game scored against the optimum, and reverse puzzles ("make P3 starve under Priority", "create the convoy effect", "make Best Fit fail where First Fit succeeds").
 
-Visual style: clean, friendly, readable on a projector. Accessible colors (not color alone to convey meaning), visible focus states, works at 1280×720 and on a phone in landscape.
+Visual style: a deliberate mid-2000s educational-website look (Verdana, glossy gradient buttons, boxes with gradient title bars, centred page; see `src/index.css`), still readable on a projector. In metaphor mode the scenes are drawn (people, cars, posters, boxes), and the editors and narrator use the metaphor's words. Accessible colors (not color alone to convey meaning), visible focus states, works at 1280×720 and on a phone in landscape.
 
 ## 6. Engineering rules
 - **English only.** The course is taught in English: all UI text, narrator explanations, code identifiers, comments, tests, commit messages and docs are in English. No language toggle. Translate any Spanish text that comes from legacy code.

@@ -137,23 +137,30 @@ No virtual memory anywhere (CLAUDE.md §2). A process is placed completely when 
 - Translation panels animate in stages (address → split → table lookup → result). "Try your own" translates any address against the current step's tables with the core's pure `translatePageAddress` / `translateSegmentAddress`; it is not added to the timeline.
 - Segment lists are typed as `name size, name size` (`:` or `=` also accepted). A segment's number is its position in the list.
 
-## Compare mode, shareable URLs, presenter mode (2026-11-27)
+## Compare mode, shareable URLs (2026-11-27)
 
 ### Shareable URLs
 - The whole scenario lives in the hash after `?`, readable and short: `#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=sjf-np&t=0`. Formats are documented at the top of `src/state/schedulingShare.ts` and `src/state/memoryShare.ts`.
 - Fields are joined with `.` and lists with `_`; every user-typed field is escaped so only letters, digits and `%XX` remain (numbers stay readable).
 - Screens keep the hash equal to their state with `history.replaceState` (no history entry per tick, no `hashchange`). So "Copy link" simply copies the address bar.
 - A real navigation (clicked link, back/forward, pasted URL) fires `hashchange`; the app then **remounts** the screen, which reads its starting state from the hash. Missing or invalid parts fall back to the first preset or the defaults; invalid table cells are kept as text and shown as normal input errors.
-- Only the scenario, step/tick, technical names, presenter flag and narrated strategy are shared. UI details (open log, decimal/binary toggle) are not.
+- Only the scenario, step/tick, technical names and narrated strategy are shared. UI details (open log, decimal/binary toggle) are not.
 
 ### Compare mode (scheduling)
 - Two algorithms run on the same workload with **one shared clock** (the tick runs to the later end) and **one shared Gantt time axis**.
 - The scoreboard shows values "so far" while playing and marks the better side per metric only when both runs are finished, because partial averages cover different processes. Lower is better for times and switches, higher for CPU utilization; differences below 0.001 are ties.
 
-### Presenter mode
-- Turned on by the header button, the **P** key, or `present` in the URL. A link without `present` never turns it off (so demo links work mid-talk).
-- Root font size 19 px (everything in rem grows), darker greys via Tailwind v4 colour variables, thicker focus outlines. The editor column is hidden; **E** or "Show editor" brings it back.
-- Global keys: P, E, ? (help), Esc. Timeline keys: Space, ←/→, R/Home, End. All are ignored while typing in a field.
+### Presenter mode (removed)
+- Built and then removed at the project owner's request: no presenter mode, no `present` URL flag, no P/E/? shortcuts. Timeline keys remain: Space, ←/→, R/Home, End (ignored while typing in a field).
 
 ### Demo scenarios
 - Defined in `src/state/demos.ts` with the same encoders as "Copy link", and tested so every link opens an error-free scenario at the intended event.
+
+## Redesign: 2005 look, metaphor language everywhere (2026-11-27)
+
+- **Look.** A mid-2000s educational website, on purpose: Verdana/Trebuchet, a glossy blue banner, navigation tabs, boxes with gradient title bars, glossy buttons (green Play, orange Demo scenarios), square bevelled inputs, yellow "note" boxes, a centred page on a pale blue background. Implemented by remapping Tailwind tokens (fonts, radii, the indigo scale) and a few component classes in `src/index.css`, so existing utilities pick it up.
+- **Intro window per module.** Scheduling, Contiguous, Paging and Segmentation each open with a short XP-style "Welcome" window (what the module is, the metaphor, one "try this"). It comes back every visit unless "Don't show this again" is ticked (stored in `localStorage`); "What is this?" reopens it.
+- **Metaphor words in the editors.** With technical names off, the scheduling table speaks coffee shop (Customer, Walks in at, Order takes, VIP no., Kitchen timer, Floors) and the memory editors speak each tab's metaphor (Car parks / Car leaves / Tow truck; Hang poster / Take down / Find spot; Store boxes / Collect boxes / Reach into box). Values and URLs are identical in both modes. The "Show technical names" checkbox moved to the page bar so it clearly applies to the whole lab.
+- **Narrator.** One component for every lab: a drawn character with a speech bubble for the current moment, and "the story so far" log below it, always visible, with the current line highlighted and every line clickable. `describeEvent`/`describeTick` take `technical`, and `describeMemoryEvent`/`describeMemoryStep` take a style (`technical`, `street`, `poster`, `shelf`). Metaphor sentences still name the OS term in brackets, e.g. "(preemption)", "(internal fragmentation)", so the two vocabularies stay linked.
+- **Drawings.** Customers and the barista are drawn people, and their faces show their mood. Processes on the street are cars (body, cabin, wheels). Posters are pictures cut into tiles, and each frame on the wall shows the matching piece. Segments are cardboard boxes with labels on a wooden shelf. Technical mode keeps plain labelled blocks.
+- **Removed as clutter.** The step-chip strip in the Memory Lab, since the narrator log and the numbered editor rows already let you jump to a step. Also the separate CPU and ready-queue panels next to the coffee shop in the single-algorithm view, since the shop already shows both and compare mode still has them. The Gantt chart and metrics table keep technical labels (P1…), because they are the "numbers" representation.

@@ -10,19 +10,21 @@ export const SEGMENTATION_KINDS: readonly OpKindSpec[] = [
   {
     kind: 'allocate',
     label: 'Allocate',
+    metaLabel: 'Store boxes',
     hasPid: true,
-    fields: [{ key: 'x', label: 'Segments', text: true, placeholder: 'code 200, data 100' }],
+    fields: [{ key: 'x', label: 'Segments', metaLabel: 'Boxes', text: true, placeholder: 'code 200, data 100' }],
     defaults: { x: 'code 120, data 60, stack 40', y: '' },
   },
-  { kind: 'free', label: 'Free', hasPid: true, fields: [], defaults: { x: '', y: '' } },
-  { kind: 'compact', label: 'Compact', hasPid: false, fields: [], defaults: { x: '', y: '' } },
+  { kind: 'free', label: 'Free', metaLabel: 'Collect boxes', hasPid: true, fields: [], defaults: { x: '', y: '' } },
+  { kind: 'compact', label: 'Compact', metaLabel: 'Push together', hasPid: false, fields: [], defaults: { x: '', y: '' } },
   {
     kind: 'translate',
     label: 'Translate',
+    metaLabel: 'Reach into box',
     hasPid: true,
     fields: [
-      { key: 'x', label: 'Segment #' },
-      { key: 'y', label: 'Offset' },
+      { key: 'x', label: 'Segment #', metaLabel: 'Box #' },
+      { key: 'y', label: 'Offset', metaLabel: 'How deep' },
     ],
     defaults: { x: '0', y: '0' },
   },
@@ -54,12 +56,15 @@ export function parseSegmentationRows(rows: readonly OpRow[]): ParseResult<Segme
   );
 }
 
-export function segmentationOpLabel(op: SegmentationOperation | null): string {
-  if (op === null) return 'Start';
-  if (op.kind === 'allocate') return `P${op.pid} needs ${op.segments.length} boxes`;
-  if (op.kind === 'free') return `P${op.pid} leaves`;
-  if (op.kind === 'compact') return 'Compact';
-  return `P${op.pid} reads (${op.segment}, ${op.offset})`;
+export function segmentationOpLabel(op: SegmentationOperation | null, technical = true): string {
+  if (op === null) return technical ? 'Start' : 'Empty shelf';
+  if (op.kind === 'allocate') {
+    const n = op.segments.length;
+    return technical ? `P${op.pid} needs ${n} segment${n === 1 ? '' : 's'}` : `Client ${op.pid} stores ${n} box${n === 1 ? '' : 'es'}`;
+  }
+  if (op.kind === 'free') return technical ? `P${op.pid} leaves` : `Client ${op.pid} collects their boxes`;
+  if (op.kind === 'compact') return technical ? 'Compact' : 'Push all boxes together';
+  return technical ? `P${op.pid} reads (${op.segment}, ${op.offset})` : `Client ${op.pid} reaches into box #${op.segment}`;
 }
 
 export function segmentationOutcome(step: SegmentationStep): StepOutcome {

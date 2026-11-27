@@ -89,9 +89,9 @@ describe('scheduling share state', () => {
       presetId: 'convoy',
       technical: true,
     };
-    const href = schedulingHref(share, true);
+    const href = schedulingHref(share);
     expect(parseHash(href)).toBe('scheduling');
-    expect(href).toBe('#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=rr.q4&t=7&tech&present');
+    expect(href).toBe('#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=rr.q4&t=7&tech');
     expect(readSchedulingShare(readQuery(href))).toEqual(share);
   });
 

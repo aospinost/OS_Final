@@ -100,8 +100,8 @@ export function memoryParams(s: MemoryShare, technical: boolean): QueryParams {
   return [...common, ...specific, ['ops', encodeOps(s.rows)], ['t', String(s.tick)], ['tech', technical ? '' : null]];
 }
 
-export function memoryHref(s: MemoryShare, technical = false, presenter = false): string {
-  return buildHash('memory', [...memoryParams(s, technical), ['present', presenter ? '' : null]]);
+export function memoryHref(s: MemoryShare, technical = false): string {
+  return buildHash('memory', memoryParams(s, technical));
 }
 
 export function readMemoryTab(q: Map<string, string>): MemoryTab {

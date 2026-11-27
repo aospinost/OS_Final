@@ -1,15 +1,12 @@
 /**
  * Layout shared by the three Memory Lab tabs: scenario editor on the left,
- * timeline controls + step strip + views on the right.
+ * timeline controls and the views on the right.
  */
-import { ListOrdered, Settings2 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEditorHidden } from '../../state/presenter';
 import { Panel } from '../../ui/Panel';
 import { TimelineControls } from '../../ui/TimelineControls';
 import type { Playback } from '../../ui/usePlayback';
 import { OperationEditor } from '../../ui/memory/OperationEditor';
-import { OperationStrip, type StripItem } from '../../ui/memory/OperationStrip';
 import type { OpKindSpec } from './opRows';
 import type { Scenario } from './useScenario';
 
@@ -17,35 +14,50 @@ interface TabFrameProps {
   scenario: Pick<Scenario<unknown, unknown>, 'rows' | 'presetId' | 'setRows' | 'loadPreset' | 'run' | 'stale' | 'errors'>;
   presets: readonly { id: string; name: string; description: string }[];
   kinds: readonly OpKindSpec[];
+  technical: boolean;
+  /** What a process is called in this tab's metaphor: "Car", "Poster", "Client". */
+  owner: string;
+  /** Title of the settings box. */
+  settingsTitle: string;
   /** Settings controls (memory size, strategy, …). */
   settings: ReactNode;
   /** Short help under the editor. */
   help: ReactNode;
   playback: Playback;
-  strip: StripItem[];
+  /** Label of the step on screen, e.g. "Car 2 drives away". */
+  stepLabel: string;
   children: ReactNode;
 }
 
-export function TabFrame({ scenario, presets, kinds, settings, help, playback, strip, children }: TabFrameProps) {
+export function TabFrame({
+  scenario,
+  presets,
+  kinds,
+  technical,
+  owner,
+  settingsTitle,
+  settings,
+  help,
+  playback,
+  stepLabel,
+  children,
+}: TabFrameProps) {
   const preset = presets.find((p) => p.id === scenario.presetId);
-  const editorHidden = useEditorHidden();
   const step = playback.tick;
-  const last = strip.length - 1;
-  const label =
-    scenario.run === null ? '' : step === 0 ? `step 0 of ${last} · start` : `step ${step} of ${last} · ${strip[step]?.label ?? ''}`;
+  const label = scenario.run === null ? '' : `Step ${step} of ${playback.last} · ${stepLabel}`;
 
   return (
-    <div className={`grid gap-3 ${editorHidden ? '' : 'lg:grid-cols-[340px_minmax(0,1fr)]'}`}>
-      <aside hidden={editorHidden} className="order-2 flex flex-col gap-3 lg:order-none">
-        <Panel title="Scenario" icon={<ListOrdered size={16} />}>
-          <label className="flex flex-col gap-1 text-sm font-semibold text-slate-700">
-            Preset
+    <div className="grid gap-3 lg:grid-cols-[330px_minmax(0,1fr)]">
+      <aside className="order-2 flex flex-col gap-3 lg:order-none">
+        <Panel title={technical ? 'Requests, in order' : 'What happens, in order'}>
+          <label className="flex flex-col gap-1 text-sm font-bold text-slate-800">
+            Load an example
             <select
               value={scenario.presetId ?? ''}
               onChange={(e) => scenario.loadPreset(e.target.value)}
-              className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm font-normal focus-visible:outline-2 focus-visible:outline-indigo-600"
+              className="bg-white px-1.5 py-0.5 text-sm font-normal"
             >
-              {scenario.presetId === null && <option value="">Custom scenario</option>}
+              {scenario.presetId === null && <option value="">(your own)</option>}
               {presets.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
@@ -53,8 +65,7 @@ export function TabFrame({ scenario, presets, kinds, settings, help, playback, s
               ))}
             </select>
           </label>
-          {preset && <p className="text-xs leading-snug text-slate-600">{preset.description}</p>}
-          <h3 className="mt-1 text-xs font-bold tracking-wide text-slate-500 uppercase">Requests, in order</h3>
+          {preset && <p className="text-xs leading-snug text-slate-700">{preset.description}</p>}
           <OperationEditor
             rows={scenario.rows}
             kinds={kinds}
@@ -62,28 +73,25 @@ export function TabFrame({ scenario, presets, kinds, settings, help, playback, s
             errors={scenario.errors}
             currentRow={step > 0 ? step - 1 : null}
             onSelectRow={(i) => playback.setTick(i + 1)}
+            technical={technical}
+            owner={owner}
           />
         </Panel>
-        <Panel title="Memory settings" icon={<Settings2 size={16} />}>
-          {settings}
-        </Panel>
-        <div className="px-1 text-xs leading-snug text-slate-600">{help}</div>
+        <Panel title={settingsTitle}>{settings}</Panel>
+        <div className="note px-2 py-1.5 text-xs leading-snug text-slate-800">{help}</div>
       </aside>
 
       <main className="flex min-w-0 flex-col gap-3">
         {scenario.run === null ? (
-          <p role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-800">
-            Fix the scenario on the left to run the simulation.
+          <p role="alert" className="border border-[#cc0000] bg-[#fff0f0] p-4 text-[#a00000]">
+            Fix the list on the left to run the simulation.
           </p>
         ) : (
           <>
-            <div className="sticky top-0 z-30 -mx-1 flex flex-col gap-1 bg-slate-50/95 px-1 pt-0.5 pb-1 backdrop-blur">
+            <div className="sticky top-0 z-30 bg-white pb-1">
               <TimelineControls playback={playback} label={label} />
-              <OperationStrip items={strip} current={step} onSelect={playback.setTick} />
               {scenario.stale && (
-                <p className="text-xs font-semibold text-rose-700">
-                  The scenario has an error, so this is still the last valid run.
-                </p>
+                <p className="mt-1 text-xs font-bold text-[#a00000]">The list has an error, so this is still the last valid run.</p>
               )}
             </div>
             {children}
@@ -113,7 +121,7 @@ export function NumberSetting({
   suffix?: string;
 }) {
   return (
-    <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
+    <label className="flex items-center justify-between gap-2 text-sm text-slate-800">
       {label}
       <span className="flex items-center gap-1">
         <input
@@ -126,9 +134,9 @@ export function NumberSetting({
             const n = Number(e.target.value);
             if (Number.isFinite(n)) onChange(Math.max(min, Math.min(max, Math.round(n))));
           }}
-          className="w-20 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-right font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+          className="w-20 bg-white px-1.5 py-0.5 text-right font-mono text-sm"
         />
-        {suffix && <span className="w-6 text-xs text-slate-500">{suffix}</span>}
+        {suffix && <span className="w-6 text-xs text-slate-600">{suffix}</span>}
       </span>
     </label>
   );

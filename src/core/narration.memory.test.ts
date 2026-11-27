@@ -324,3 +324,26 @@ describe('describeMemoryStep', () => {
     expect(describeMemoryStep(t.steps[1])).toEqual([describeMemoryEvent(t.steps[1].events[0])]);
   });
 });
+
+describe('metaphor vocabularies (technical names off)', () => {
+  const styleFor = (type: string) =>
+    type.startsWith('contiguous') ? 'street' : type.startsWith('paging') ? 'poster' : type.startsWith('segmentation') ? 'shelf' : 'street';
+
+  it.each([...Object.values(samples), ...variants].map((e) => [e.type, e] as const))(
+    'explains %s without process numbers',
+    (type, event) => {
+      const text = describeMemoryEvent(event, styleFor(type));
+      expect(text).toMatch(/^[A-Z]/);
+      expect(text).toMatch(/[.!]$/);
+      expect(text).not.toMatch(/\bP\d|undefined|NaN|\[object/);
+      expect(text).not.toMatch(VIRTUAL_MEMORY);
+    },
+  );
+
+  it('uses cars and metres on the street, tiles on posters, boxes on the shelf', () => {
+    expect(describeMemoryEvent(samples['contiguous.allocate'], 'street')).toMatch(/^Car \d+ is \d+ m long/);
+    expect(describeMemoryEvent(samples['contiguous.allocateFailed'], 'street')).toMatch(/external fragmentation/);
+    expect(describeMemoryEvent(samples['paging.allocate'], 'poster')).toMatch(/tiles? of/);
+    expect(describeMemoryEvent(samples['segmentation.fault'], 'shelf')).toMatch(/^Segmentation fault! Client \d+ reaches/);
+  });
+});

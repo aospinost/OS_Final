@@ -21,12 +21,13 @@ export const CONTIGUOUS_KINDS: readonly OpKindSpec[] = [
   {
     kind: 'allocate',
     label: 'Allocate',
+    metaLabel: 'Car parks',
     hasPid: true,
-    fields: [{ key: 'x', label: 'Size', suffix: 'KB' }],
+    fields: [{ key: 'x', label: 'Size', suffix: 'KB', metaLabel: 'Length', metaSuffix: 'm' }],
     defaults: { x: '100', y: '' },
   },
-  { kind: 'free', label: 'Free', hasPid: true, fields: [], defaults: { x: '', y: '' } },
-  { kind: 'compact', label: 'Compact', hasPid: false, fields: [], defaults: { x: '', y: '' } },
+  { kind: 'free', label: 'Free', metaLabel: 'Car leaves', hasPid: true, fields: [], defaults: { x: '', y: '' } },
+  { kind: 'compact', label: 'Compact', metaLabel: 'Tow truck', hasPid: false, fields: [], defaults: { x: '', y: '' } },
 ];
 
 export interface ContiguousSettings {
@@ -47,12 +48,12 @@ export function parseContiguousRows(rows: readonly OpRow[]): ParseResult<Contigu
   );
 }
 
-/** Short label for the operation strip. */
-export function contiguousOpLabel(op: ContiguousOperation | null): string {
-  if (op === null) return 'Start';
-  if (op.kind === 'allocate') return `P${op.pid} needs ${op.size} KB`;
-  if (op.kind === 'free') return `P${op.pid} leaves`;
-  return 'Compact';
+/** Short label for one step, in OS terms or in the parking-street metaphor. */
+export function contiguousOpLabel(op: ContiguousOperation | null, technical = true): string {
+  if (op === null) return technical ? 'Start' : 'Empty street';
+  if (op.kind === 'allocate') return technical ? `P${op.pid} needs ${op.size} KB` : `Car ${op.pid} (${op.size} m) wants to park`;
+  if (op.kind === 'free') return technical ? `P${op.pid} leaves` : `Car ${op.pid} drives away`;
+  return technical ? 'Compact' : 'Tow truck pushes the cars together';
 }
 
 export type StepOutcome = 'ok' | 'fail' | 'neutral';

@@ -6,12 +6,18 @@
 import { Archive, Calculator, Settings, TableProperties } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { simulateSegmentation, translateSegmentAddress } from '../../core/memory/segmentation';
-import { FIT_STRATEGIES, type SegmentationOperation, type SegmentationTimeline, type SegmentationTranslation } from '../../core/memory/types';
+import {
+  FIT_STRATEGIES,
+  type SegmentationOperation,
+  type SegmentationStep,
+  type SegmentationTimeline,
+  type SegmentationTranslation,
+} from '../../core/memory/types';
 import { describeMemoryStep } from '../../core/narration';
 import { Panel } from '../../ui/Panel';
 import { usePlayback } from '../../ui/usePlayback';
 import { MemoryBar, type AddressMarker, type BlockHighlight } from '../../ui/memory/MemoryBar';
-import { MemoryNarrator } from '../../ui/memory/MemoryNarrator';
+import { Narrator } from '../../ui/Narrator';
 import { SegmentTables, SegmentTranslationView, type SegmentHighlight } from '../../ui/memory/SegmentationViews';
 import { useStagedReveal } from '../../ui/memory/useStagedReveal';
 import { STRATEGY_LABEL, STRATEGY_RULE } from './contiguousModel';
@@ -21,7 +27,6 @@ import {
   SEGMENTATION_KINDS,
   SEGMENTATION_PRESETS,
   segmentationOpLabel,
-  segmentationOutcome,
   type SegmentationSettings,
 } from './segmentationModel';
 import { memoryParams } from '../../state/memoryShare';
@@ -98,17 +103,11 @@ export function SegmentationTab({
     }
   }
 
-  const strip = useMemo(
-    () =>
-      timeline ? timeline.steps.map((s) => ({ label: segmentationOpLabel(s.operation), outcome: segmentationOutcome(s) })) : [],
-    [timeline],
-  );
-
   const s = scenario.settings;
   const settings = (
     <div className="flex flex-col gap-2">
       <NumberSetting
-        label="Physical memory"
+        label={technical ? 'Physical memory' : 'Shelf length'}
         value={s.memorySize}
         min={16}
         max={8192}
@@ -116,7 +115,7 @@ export function SegmentationTab({
         onChange={(n) => scenario.setSettings({ ...s, memorySize: n, osSize: Math.min(s.osSize, n - 1) })}
       />
       <NumberSetting
-        label="OS region at address 0"
+        label={technical ? 'OS region at address 0' : 'Reserved for the OS'}
         value={s.osSize}
         min={0}
         max={s.memorySize - 1}
@@ -124,7 +123,7 @@ export function SegmentationTab({
         onChange={(n) => scenario.setSettings({ ...s, osSize: n })}
       />
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 text-sm text-slate-700">Where each segment goes</legend>
+        <legend className="mb-1 text-sm text-slate-800">Where each {technical ? 'segment' : 'box'} goes</legend>
         {FIT_STRATEGIES.map((f) => (
           <label key={f} className="flex cursor-pointer items-start gap-2 text-sm text-slate-700">
             <input
@@ -132,7 +131,7 @@ export function SegmentationTab({
               name="segmentation-strategy"
               checked={s.strategy === f}
               onChange={() => scenario.setSettings({ ...s, strategy: f })}
-              className="mt-0.5 h-4 w-4 accent-indigo-600"
+              className="mt-0.5 h-4 w-4"
             />
             <span>
               <strong>{STRATEGY_LABEL[f]}</strong>
@@ -146,8 +145,19 @@ export function SegmentationTab({
 
   const help = (
     <p>
-      Sizes, offsets and addresses are in bytes. Write segments as <code>name size</code>, separated by commas. A segment's
-      number is its position in that list (0, 1, 2…). A process gets all its segments or none. Valid offsets are 0 to limit − 1.
+      {technical ? (
+        <>
+          Sizes, offsets and addresses are in bytes. Write segments as <code>name size</code>, separated by commas. A
+          segment&apos;s number is its position in that list (0, 1, 2…). A process gets all its segments or none. Valid offsets
+          are 0 to limit − 1.
+        </>
+      ) : (
+        <>
+          Sizes are in bytes. Write a client&apos;s boxes as <code>label size</code>, separated by commas (for example{' '}
+          <code>code 120, data 60</code>). Box numbers follow that order: #0, #1, #2… A client stores all their boxes or none.
+          &quot;How deep&quot; must be less than the box length.
+        </>
+      )}
     </p>
   );
 
@@ -163,15 +173,24 @@ export function SegmentationTab({
 
   const failed = step?.events.find((e) => e.type === 'segmentation.allocateFailed');
 
+  const entryOf = (st: SegmentationStep) => ({
+    at: st.index,
+    heading: `Step ${st.index} · ${segmentationOpLabel(st.operation, technical)}`,
+    lines: describeMemoryStep(st, technical ? 'technical' : 'shelf'),
+  });
+
   return (
     <TabFrame
       scenario={scenario}
       presets={SEGMENTATION_PRESETS}
       kinds={SEGMENTATION_KINDS}
+      technical={technical}
+      owner="Client"
+      settingsTitle={technical ? 'Memory settings' : 'The shelf'}
       settings={settings}
       help={help}
       playback={playback}
-      strip={strip}
+      stepLabel={step ? segmentationOpLabel(step.operation, technical) : ''}
     >
       {timeline && step && (
         <>
@@ -179,8 +198,8 @@ export function SegmentationTab({
             title={technical ? 'Physical memory' : 'The shelf'}
             icon={<Archive size={16} />}
             aside={
-              <span className="text-xs text-slate-600">
-                {STRATEGY_LABEL[timeline.config.strategy]} · {step.metrics.holes} {technical ? 'holes' : 'gaps'} · largest{' '}
+              <span>
+                {STRATEGY_LABEL[timeline.config.strategy]} · {step.metrics.holes} {technical ? 'hole' : 'gap'}{step.metrics.holes === 1 ? '' : 's'} · largest{' '}
                 {step.metrics.largestHole} B · {step.metrics.totalFree} B free
               </span>
             }
@@ -220,8 +239,10 @@ export function SegmentationTab({
               {translation ? (
                 <SegmentTranslationView translation={translation} stage={stage} technical={technical} onReplay={replay} />
               ) : (
-                <p className="text-sm text-slate-600">
-                  This step does not translate an address. Pick a process, a segment and an offset below to try one.
+                <p className="text-sm text-slate-700">
+                  {technical
+                    ? 'This step does not translate an address. Pick a process, a segment and an offset below to try one.'
+                    : 'Nobody reaches into a box at this step. Pick a client, a box and a depth below to try it.'}
                 </p>
               )}
               <form
@@ -231,29 +252,30 @@ export function SegmentationTab({
                   tryAddress();
                 }}
               >
-                <span className="font-semibold">Try your own:</span>
+                <span className="font-bold">Try your own:</span>
                 <label className="flex items-center gap-1">
-                  Process
+                  {technical ? 'Process' : 'Client'}
                   <select
                     value={customPid ?? ''}
                     onChange={(e) => setDraftPid(e.target.value)}
                     disabled={tables.length === 0}
-                    className="rounded-md border border-slate-300 bg-white px-1 py-1 font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+                    className="bg-white px-1 py-0.5 font-mono text-sm"
                   >
                     {tables.map((t) => (
                       <option key={t.pid} value={t.pid}>
-                        P{t.pid}
+                        {technical ? 'P' : '#'}
+                        {t.pid}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="flex items-center gap-1">
-                  Segment
+                  {technical ? 'Segment' : 'Box'}
                   <select
                     value={draftSegment}
                     onChange={(e) => setDraftSegment(e.target.value)}
                     disabled={!customTable}
-                    className="rounded-md border border-slate-300 bg-white px-1 py-1 font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+                    className="bg-white px-1 py-0.5 font-mono text-sm"
                   >
                     {customTable?.entries.map((e) => (
                       <option key={e.segment} value={e.segment}>
@@ -264,35 +286,29 @@ export function SegmentationTab({
                   </select>
                 </label>
                 <label className="flex items-center gap-1">
-                  Offset
+                  {technical ? 'Offset' : 'How deep'}
                   <input
                     type="number"
                     min={0}
                     value={draftOffset}
                     onChange={(e) => setDraftOffset(e.target.value)}
-                    className="w-20 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-right font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+                    className="w-20 bg-white px-1.5 py-0.5 text-right font-mono text-sm"
                   />
                 </label>
-                <button
-                  type="submit"
-                  disabled={!customTable || parseWhole(draftOffset, 0) === null}
-                  className="rounded-md border border-indigo-700 bg-indigo-600 px-2.5 py-1 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-40"
-                >
-                  Translate
+                <button type="submit" disabled={!customTable || parseWhole(draftOffset, 0) === null} className="btn btn-go">
+                  {technical ? 'Translate' : 'Reach in'}
                 </button>
-                {tables.length === 0 && <span className="text-xs text-slate-500">No process is in memory at this step.</span>}
+                {tables.length === 0 && (
+                  <span className="text-xs text-slate-600">{technical ? 'No process is in memory at this step.' : 'The shelf is empty at this step.'}</span>
+                )}
               </form>
             </Panel>
           </div>
 
           <div className="grid gap-3 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <MemoryNarrator
-              entries={timeline.steps.map((st) => ({
-                index: st.index,
-                label: segmentationOpLabel(st.operation),
-                lines: describeMemoryStep(st),
-              }))}
-              current={stepIndex}
+            <Narrator
+              current={entryOf(step)}
+              history={timeline.steps.slice(0, stepIndex + 1).map(entryOf)}
               onSelect={playback.setTick}
             />
             <Panel title="Numbers" icon={<Settings size={16} />}>

@@ -2,7 +2,7 @@
  * Segmentation views: segment tables (base + limit) and the animated
  * (segment, offset) → physical translation with its bounds check.
  */
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import type { SegmentTableView, SegmentationTranslation } from '../../core/memory/types';
 import { processColor } from '../processColors';
 
@@ -27,8 +27,8 @@ export function SegmentTables({
       {tables.map((t) => (
         <table key={t.pid} className="border-collapse text-sm">
           <caption className="pb-1 text-left text-xs font-bold text-slate-700">
-            <span className="rounded px-1 font-mono text-slate-900" style={{ backgroundColor: processColor(t.pid) }}>
-              P{t.pid}
+            <span className="border border-slate-500 px-1 text-slate-900" style={{ backgroundColor: processColor(t.pid) }}>
+              {technical ? `P${t.pid}` : `Client ${t.pid}`}
             </span>{' '}
             {technical ? 'segment table' : 'box list (segment table)'}
           </caption>
@@ -135,16 +135,20 @@ export function SegmentTranslationView({
     <div className="flex flex-col gap-2" aria-live="polite">
       <div className="flex flex-wrap items-end gap-2">
         <span className="pb-4 text-sm text-slate-700">
-          <strong className="font-mono">P{t.pid}</strong> reads logical address
+          {technical ? (
+            <>
+              <strong className="font-mono">P{t.pid}</strong> reads logical address
+            </>
+          ) : (
+            <>
+              <strong>Client {t.pid}</strong> reaches into
+            </>
+          )}
         </span>
         <Box value={t.segment} label={`${box} #`} tone="seg" />
-        <Box value={t.offset} label="offset" tone="offset" />
-        <button
-          type="button"
-          onClick={onReplay}
-          className="mb-4 ml-auto flex items-center gap-1 rounded-md border border-slate-300 px-2 py-0.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
-        >
-          <RotateCcw aria-hidden="true" size={12} /> Replay
+        <Box value={t.offset} label={technical ? 'offset' : 'how deep'} tone="offset" />
+        <button type="button" onClick={onReplay} className="btn mb-4 ml-auto">
+          ↻ Replay
         </button>
       </div>
 
@@ -152,27 +156,28 @@ export function SegmentTranslationView({
         (t.ok === false && t.trap === 'invalid-segment' ? (
           <p
             role="alert"
-            className="animate-[shake_0.35s_ease-in-out_3] rounded-lg border-2 border-rose-500 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-900"
+            className="animate-[shake_0.35s_ease-in-out_3] border-2 border-[#cc0000] bg-[#fff0f0] px-3 py-2 text-sm font-bold text-[#a00000]"
           >
-            Trap! P{t.pid}'s segment table has no {box} {t.segment} (it has{' '}
-            {t.segmentCount === 1 ? 'only segment 0' : `segments 0 to ${t.segmentCount - 1}`}). The OS stops the access.
+            {technical
+              ? `Trap! P${t.pid}'s segment table has no segment ${t.segment} (it has ${t.segmentCount === 1 ? 'only segment 0' : `segments 0 to ${t.segmentCount - 1}`}). The OS stops the access.`
+              : `Trap! Client ${t.pid} has no box #${t.segment} (their box list has ${t.segmentCount === 1 ? 'only box #0' : `boxes #0 to #${t.segmentCount - 1}`}). The OS stops the access.`}
           </p>
         ) : (
           <p className="animate-[fade-in_0.4s_ease-out] text-sm text-slate-800">
-            Segment table, row {t.segment}: <strong>{t.name}</strong>
+            {technical ? 'Segment table' : 'Box list'}, row {t.segment}: <strong>{t.name}</strong>
             {t.ok && (
               <>
-                , base <strong>{t.base}</strong>
+                , {technical ? 'base' : 'starts at'} <strong>{t.base}</strong>
               </>
             )}
-            , limit <strong>{t.limit}</strong>.
+            , {technical ? 'limit' : 'length'} <strong>{t.limit}</strong>.
           </p>
         ))}
 
       {stage >= 2 && !(t.ok === false && t.trap === 'invalid-segment') && (
         <div className="animate-[fade-in_0.4s_ease-out]">
           <p className="text-sm text-slate-800">
-            Bounds check: is offset {t.offset} &lt; limit {t.limit}?{' '}
+            {technical ? `Bounds check: is offset ${t.offset} < limit ${t.limit}?` : `Is the hand still inside the box? Is ${t.offset} < ${t.limit}?`}{' '}
             <strong className={t.ok ? 'text-emerald-800' : 'text-rose-800'}>{t.ok ? 'Yes ✓' : 'No ✗'}</strong>
           </p>
           <BoundsRuler limit={t.limit} offset={t.offset} name={t.name} />
@@ -182,23 +187,24 @@ export function SegmentTranslationView({
       {stage >= 3 &&
         (t.ok ? (
           <div className="flex animate-[fade-in_0.4s_ease-out] flex-wrap items-end gap-2">
-            <span className="pb-4 text-sm text-slate-700">Physical address</span>
-            <Box value={t.base} label="base" tone="base" />
+            <span className="pb-4 text-sm text-slate-700">{technical ? 'Physical address' : 'On the shelf'}</span>
+            <Box value={t.base} label={technical ? 'base' : 'box start'} tone="base" />
             <span className="pb-4 font-bold">+</span>
-            <Box value={t.offset} label="offset" tone="offset" />
+            <Box value={t.offset} label={technical ? 'offset' : 'how deep'} tone="offset" />
             <ArrowRight aria-hidden="true" className="mb-5 text-slate-400" size={18} />
-            <Box value={t.physical} label="physical" tone="plain" />
+            <Box value={t.physical} label={technical ? 'physical' : 'shelf position'} tone="plain" />
           </div>
         ) : (
           t.trap === 'segmentation-fault' && (
             <div
               role="alert"
-              className="animate-[shake_0.35s_ease-in-out_4,pulse-ring_1s_ease-in-out_2] rounded-xl border-4 border-rose-600 bg-rose-600 px-4 py-3 text-center text-white"
+              className="animate-[shake_0.35s_ease-in-out_4,pulse-ring_1s_ease-in-out_2] border-4 border-[#7a0000] bg-[#cc0000] px-4 py-3 text-center text-white"
             >
-              <p className="text-2xl font-black tracking-wide">SEGMENTATION FAULT</p>
+              <p className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-wide">⚠ SEGMENTATION FAULT</p>
               <p className="text-sm">
-                Offset {t.offset} is past the end of {t.name} (limit {t.limit}, so the last valid offset is {t.limit - 1}). The
-                hardware traps before memory is touched, and the OS stops the access.
+                {technical
+                  ? `Offset ${t.offset} is past the end of ${t.name} (limit ${t.limit}, so the last valid offset is ${t.limit - 1}). The hardware traps before memory is touched, and the OS stops the access.`
+                  : `The ${t.name} box is only ${t.limit} long (0 to ${t.limit - 1}), so reaching ${t.offset} deep would grab something outside it. The hardware traps before anything is touched, and the OS stops it.`}
               </p>
             </div>
           )

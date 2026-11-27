@@ -91,7 +91,7 @@ describe('describeEvent', () => {
 describe('describeTick', () => {
   it('uses the events when there are any', () => {
     const tl = simulate([p(1, 0, 2)], { algorithm: { kind: 'fcfs' } });
-    expect(describeTick(tl.snapshots[0])).toEqual(tl.snapshots[0].events.map(describeEvent));
+    expect(describeTick(tl.snapshots[0])).toEqual(tl.snapshots[0].events.map((e) => describeEvent(e)));
   });
 
   it('explains a quiet tick of the running process', () => {
@@ -112,5 +112,28 @@ describe('describeTick', () => {
   it('says the run is over on a final snapshot without events', () => {
     const empty = simulate([], { algorithm: { kind: 'fcfs' } });
     expect(describeTick(empty.snapshots[0])).toEqual(['The run is over.']);
+  });
+});
+
+describe('coffee-shop vocabulary (technical names off)', () => {
+  it.each(Object.values(samples).map((e) => [e.type, e] as const))('explains %s without OS names', (_type, event) => {
+    const text = describeEvent(event, false);
+    expect(text).toMatch(/^[A-Z]/);
+    expect(text).toMatch(/[.!)]$/);
+    expect(text).not.toMatch(/\bP\d|\bticks?\b|ready queue|\bCPU time\b|undefined|NaN/);
+  });
+
+  it('names customers, minutes and the barista', () => {
+    expect(describeEvent(samples['process.arrive'], false)).toMatch(/^Customer 1 walks in/);
+    expect(describeEvent(samples['rr.quantumExpired'], false)).toMatch(/kitchen timer/);
+    expect(describeEvent(samples['srtf.preempt'], false)).toMatch(/\(preemption\)/);
+    expect(describeEvent(samples['mfq.demote'], false)).toMatch(/Floor 1/);
+  });
+
+  it('describes quiet ticks in the same vocabulary', () => {
+    const tl = simulate([p(1, 0, 2)], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(tl.snapshots[1], false)[0]).toMatch(/barista keeps working on Customer 1's order/);
+    const empty = simulate([], { algorithm: { kind: 'fcfs' } });
+    expect(describeTick(empty.snapshots[0], false)).toEqual(['Everyone has been served. The shop is empty.']);
   });
 });

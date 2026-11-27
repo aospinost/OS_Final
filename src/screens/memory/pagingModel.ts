@@ -10,16 +10,18 @@ export const PAGING_KINDS: readonly OpKindSpec[] = [
   {
     kind: 'allocate',
     label: 'Allocate',
+    metaLabel: 'Hang poster',
     hasPid: true,
-    fields: [{ key: 'x', label: 'Size', suffix: 'B' }],
+    fields: [{ key: 'x', label: 'Size', suffix: 'B', metaLabel: 'Size', metaSuffix: 'B' }],
     defaults: { x: '50', y: '' },
   },
-  { kind: 'free', label: 'Free', hasPid: true, fields: [], defaults: { x: '', y: '' } },
+  { kind: 'free', label: 'Free', metaLabel: 'Take down', hasPid: true, fields: [], defaults: { x: '', y: '' } },
   {
     kind: 'translate',
     label: 'Translate',
+    metaLabel: 'Find spot',
     hasPid: true,
-    fields: [{ key: 'x', label: 'Address' }],
+    fields: [{ key: 'x', label: 'Address', metaLabel: 'Spot' }],
     defaults: { x: '0', y: '' },
   },
 ];
@@ -83,11 +85,11 @@ export function parsePagingRows(rows: readonly OpRow[]): ParseResult<PagingOpera
   );
 }
 
-export function pagingOpLabel(op: PagingOperation | null): string {
-  if (op === null) return 'Start';
-  if (op.kind === 'allocate') return `P${op.pid} needs ${op.size} B`;
-  if (op.kind === 'free') return `P${op.pid} leaves`;
-  return `P${op.pid} reads ${op.address}`;
+export function pagingOpLabel(op: PagingOperation | null, technical = true): string {
+  if (op === null) return technical ? 'Start' : 'Empty wall';
+  if (op.kind === 'allocate') return technical ? `P${op.pid} needs ${op.size} B` : `Hang Poster ${op.pid} (${op.size} B)`;
+  if (op.kind === 'free') return technical ? `P${op.pid} leaves` : `Take down Poster ${op.pid}`;
+  return technical ? `P${op.pid} reads ${op.address}` : `Find spot ${op.address} of Poster ${op.pid}`;
 }
 
 export function pagingOutcome(step: PagingStep): StepOutcome {

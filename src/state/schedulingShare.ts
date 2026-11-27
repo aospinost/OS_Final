@@ -1,7 +1,7 @@
 /**
  * Scheduling Lab ⇄ URL hash.
  *
- * `#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=rr.q4&t=5&tech&present`
+ * `#/scheduling?preset=convoy&w=0.24_0.3_0.3&a=fcfs&b=rr.q4&t=5&tech`
  * - `w`: workload, one `arrival.burst[.priority]` per process (priority omitted when 1)
  * - `a`: algorithm settings; `b`: second algorithm (compare mode)
  * - settings token: `kind[.q4][.age2][.lv2-4-f][.boost20][.cs1]`
@@ -111,8 +111,8 @@ export function schedulingParams(s: SchedulingShare): QueryParams {
   ];
 }
 
-export function schedulingHref(s: SchedulingShare, presenter = false): string {
-  return buildHash('scheduling', [...schedulingParams(s), ['present', presenter ? '' : null]]);
+export function schedulingHref(s: SchedulingShare): string {
+  return buildHash('scheduling', schedulingParams(s));
 }
 
 /** Whatever the query says, with null/undefined for missing or invalid parts. */

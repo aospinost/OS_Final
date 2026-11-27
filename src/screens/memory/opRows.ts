@@ -17,6 +17,9 @@ export interface OpField {
   label: string;
   /** Short unit or hint shown after the input. */
   suffix?: string;
+  /** Label and unit in the tab's metaphor (when technical names are off). */
+  metaLabel?: string;
+  metaSuffix?: string;
   /** Free text (segment lists) instead of a number. */
   text?: boolean;
   placeholder?: string;
@@ -26,6 +29,8 @@ export interface OpKindSpec {
   kind: string;
   /** Button / select label, e.g. "Allocate". */
   label: string;
+  /** The same operation in the tab's metaphor, e.g. "Car parks". */
+  metaLabel: string;
   hasPid: boolean;
   fields: OpField[];
   /** Values for a freshly added row. */

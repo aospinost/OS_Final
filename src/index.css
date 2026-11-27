@@ -1,14 +1,228 @@
 @import 'tailwindcss';
 
+/*
+ * The look: a mid-2000s educational website. Verdana, glossy gradient buttons,
+ * boxes with blue gradient title bars, bevelled inputs, a centred page on a
+ * pale blue background. Tailwind's tokens are remapped here so every utility
+ * already used by the components picks up the same style.
+ */
+@theme {
+  --font-sans: Verdana, Tahoma, Geneva, 'DejaVu Sans', sans-serif;
+  --font-mono: 'Lucida Console', 'Courier New', Courier, monospace;
+  --font-display: 'Trebuchet MS', 'Lucida Grande', Tahoma, sans-serif;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+
+  --shadow-sm: 1px 1px 2px rgb(0 0 0 / 0.12);
+  --shadow-md: 2px 2px 4px rgb(0 0 0 / 0.18);
+  --shadow-xl: 3px 3px 8px rgb(0 0 0 / 0.3);
+
+  /* "indigo" becomes the classic web blue. */
+  --color-indigo-50: #eef4fc;
+  --color-indigo-100: #dbe7f8;
+  --color-indigo-200: #bcd1f0;
+  --color-indigo-300: #92b3e3;
+  --color-indigo-400: #6690d2;
+  --color-indigo-500: #3b6fc2;
+  --color-indigo-600: #1f56ac;
+  --color-indigo-700: #17458f;
+  --color-indigo-800: #123672;
+  --color-indigo-900: #0d2853;
+  --color-indigo-950: #081a37;
+}
+
 :root {
   color-scheme: light;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 15px;
 }
 
 body {
   margin: 0;
-  background-color: var(--color-slate-50);
-  color: var(--color-slate-900);
+  font-family: var(--font-sans);
+  color: #1a1a1a;
+  background-color: #c9d7ec;
+  background-image:
+    linear-gradient(180deg, #8fb0de 0, #c9d7ec 260px),
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.18) 0 2px, transparent 2px 6px);
+  background-attachment: fixed;
+}
+
+/* Inputs: square, thin blue-grey border, as in Windows XP-era forms. */
+input[type='number'],
+input[type='text'],
+select {
+  border: 1px solid #7f9db9 !important;
+  border-radius: 0 !important;
+  font-family: var(--font-sans);
+}
+
+input[type='number'][aria-invalid='true'],
+input[type='text'][aria-invalid='true'] {
+  border-color: #cc0000 !important;
+  background-color: #fff0f0;
+}
+
+@layer base {
+  a {
+    color: #0033cc;
+  }
+}
+
+@layer components {
+  /* The centred page. */
+  .page {
+    margin: 0 auto;
+    max-width: 1320px;
+    background: #ffffff;
+    border-left: 1px solid #6d8fc4;
+    border-right: 1px solid #6d8fc4;
+    box-shadow: 0 0 12px rgb(0 0 40 / 0.35);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Glossy banner at the top of every page. */
+  .banner {
+    background: linear-gradient(180deg, #4f86d9 0%, #2c62b8 50%, #1d4f9e 51%, #2a5fb0 100%);
+    border-bottom: 1px solid #0f346e;
+    color: #fff;
+  }
+  .banner-title {
+    font-family: var(--font-display);
+    font-weight: bold;
+    letter-spacing: -0.5px;
+    text-shadow: 1px 2px 2px rgb(0 0 0 / 0.45);
+  }
+
+  /* Navigation bar under the banner. */
+  .navbar {
+    background: linear-gradient(180deg, #f6f9fd 0%, #dde7f4 100%);
+    border-bottom: 1px solid #9fb6d8;
+  }
+  .navtab {
+    display: inline-block;
+    padding: 6px 14px;
+    font-weight: bold;
+    font-size: 0.8rem;
+    color: #17458f;
+    text-decoration: none;
+    border-right: 1px solid #b9cbe5;
+  }
+  .navtab:hover {
+    background: linear-gradient(180deg, #fffbe6 0%, #ffe9a6 100%);
+    color: #000;
+  }
+  .navtab[aria-current='page'] {
+    background: #ffffff;
+    color: #000;
+    box-shadow: inset 0 3px 0 #ff9900;
+  }
+
+  /* Boxes with a gradient title bar. */
+  .box {
+    border: 1px solid #8fa9d1;
+    background: #ffffff;
+    min-width: 0;
+  }
+  .box-title {
+    background: linear-gradient(180deg, #f7faff 0%, #dbe6f6 50%, #c8d8f0 51%, #dbe6f7 100%);
+    border-bottom: 1px solid #8fa9d1;
+    color: #123672;
+    font-family: var(--font-display);
+    font-weight: bold;
+    font-size: 0.85rem;
+    padding: 3px 8px;
+  }
+
+  /* Glossy buttons. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 2px 10px;
+    min-height: 24px;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: #000;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f1f1 50%, #e1e1e1 51%, #ececec 100%);
+    border: 1px solid #8a8a8a;
+    border-radius: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: #3c7fb1;
+    background: linear-gradient(180deg, #f2f9ff 0%, #dcefff 50%, #c3e1fb 51%, #d6ebfc 100%);
+  }
+  .btn:active:not(:disabled),
+  .btn[aria-pressed='true'] {
+    background: linear-gradient(180deg, #c3d7ef 0%, #dfeaf7 100%);
+    border-color: #3c6fa8;
+    box-shadow: inset 1px 1px 2px rgb(0 0 0 / 0.25);
+  }
+  .btn:disabled {
+    color: #9a9a9a;
+    cursor: default;
+  }
+  .btn-go {
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 -1px 0 rgb(0 0 0 / 0.35);
+    background: linear-gradient(180deg, #8fdc6a 0%, #57b52f 50%, #3f9a1a 51%, #4fae24 100%);
+    border-color: #2f7414;
+  }
+  .btn-go:hover:not(:disabled) {
+    border-color: #2f7414;
+    background: linear-gradient(180deg, #a3e982 0%, #66c63c 50%, #4aab22 51%, #5cbf2f 100%);
+  }
+  .btn-orange {
+    color: #fff;
+    font-weight: bold;
+    text-shadow: 0 -1px 0 rgb(0 0 0 / 0.3);
+    background: linear-gradient(180deg, #ffc15e 0%, #ff9b1a 50%, #f28100 51%, #ff9510 100%);
+    border-color: #b86200;
+  }
+  .btn-orange:hover:not(:disabled) {
+    border-color: #b86200;
+    background: linear-gradient(180deg, #ffd082 0%, #ffab3d 50%, #ff8d0a 51%, #ffa22e 100%);
+  }
+
+  /* Coffee shop: cream wall with a wooden rail over a checkered floor. */
+  .cafe-scene {
+    border: 1px solid #a07c4f;
+    background:
+      linear-gradient(180deg, #fbf3e2 0, #fbf3e2 64px, #8a6d4b 64px, #8a6d4b 68px, transparent 68px),
+      repeating-conic-gradient(#f3ead9 0 25%, #e6d6b9 0 50%) 0 0 / 28px 28px;
+  }
+
+  /* Parking street: pavement and curb on top, asphalt with a dashed lane line. */
+  .street-scene {
+    border: 1px solid #333;
+    background:
+      linear-gradient(180deg, #cfcfcf 0, #cfcfcf 8px, #8d8d8d 8px, #8d8d8d 11px, transparent 11px),
+      repeating-linear-gradient(90deg, #f5f5f5 0 18px, transparent 18px 34px) 0 calc(100% - 2px) / 100% 2px no-repeat,
+      #505357;
+  }
+
+  /* Shelf: wooden back wall, a plank at the bottom. */
+  .shelf-scene {
+    border: 1px solid #6b4a1f;
+    background:
+      linear-gradient(180deg, transparent calc(100% - 14px), #8b5a2b calc(100% - 14px), #a86f38 calc(100% - 9px), #6b4a1f 100%),
+      repeating-linear-gradient(90deg, #f3e6c8 0 46px, #ead9b4 46px 48px);
+  }
+
+  /* Yellow notes, the classic "tip" box. */
+  .note {
+    background: #ffffe1;
+    border: 1px solid #e6d36a;
+  }
 }
 
 @keyframes shake {
@@ -52,34 +266,6 @@ body {
   50% {
     box-shadow: 0 0 0 8px rgb(225 29 72 / 0);
   }
-}
-
-/*
- * Presenter mode (toggled on <html>): everything sized in rem grows, and the
- * greys used for secondary text and borders get darker for a projector.
- * Tailwind v4 colour utilities read these variables, so overriding them is enough.
- */
-html.presenter {
-  font-size: 19px;
-  --color-slate-50: #ffffff;
-  --color-slate-200: #94a3b8;
-  --color-slate-300: #64748b;
-  --color-slate-400: #475569;
-  --color-slate-500: #334155;
-  --color-slate-600: #1e293b;
-  --color-slate-700: #0f172a;
-  --color-indigo-50: #e0e7ff;
-  --color-indigo-700: #3730a3;
-}
-
-/* Pixel-sized captions would not grow with the root size. */
-html.presenter .text-\[10px\],
-html.presenter .text-\[11px\] {
-  font-size: 0.75rem;
-}
-
-html.presenter :focus-visible {
-  outline-width: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

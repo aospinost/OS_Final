@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { usePresenter } from './presenter';
 import { buildHash, type QueryParams } from './query';
 
 /**
@@ -8,8 +7,7 @@ import { buildHash, type QueryParams } from './query';
  * no history entry per tick, and no `hashchange` event (which would remount).
  */
 export function useSyncHash(path: string, params: QueryParams): void {
-  const { presenter } = usePresenter();
-  const hash = buildHash(path, [...params, ['present', presenter ? '' : null]]);
+  const hash = buildHash(path, params);
   useEffect(() => {
     if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
   }, [hash]);

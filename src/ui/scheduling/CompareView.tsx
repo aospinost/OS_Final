@@ -2,7 +2,6 @@
  * Compare mode (CLAUDE.md §5 feature 4): the same workload under two
  * algorithms, on one shared clock and one shared time axis, with a scoreboard.
  */
-import { MessageSquareText, Scale, Trophy } from 'lucide-react';
 import { describeTick } from '../../core/narration';
 import { computeMetrics, type MetricsSummary } from '../../core/scheduling/metrics';
 import type { Timeline } from '../../core/scheduling/types';
@@ -22,16 +21,17 @@ interface CompareViewProps {
   b: CompareSide;
   tick: number;
   onSelectTick: (tick: number) => void;
+  technical: boolean;
 }
 
 const SIDE_STYLE = {
-  A: 'bg-indigo-600 text-white',
-  B: 'bg-amber-400 text-slate-950',
+  A: 'border-[#123672] bg-[#1f56ac] text-white',
+  B: 'border-[#b86200] bg-[#ff9b1a] text-slate-950',
 } as const;
 
 function SideBadge({ side }: { side: 'A' | 'B' }) {
   return (
-    <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md font-mono text-sm font-black ${SIDE_STYLE[side]}`}>
+    <span className={`inline-flex h-5 w-5 items-center justify-center border font-mono text-sm font-bold ${SIDE_STYLE[side]}`}>
       {side}
     </span>
   );
@@ -63,7 +63,7 @@ function GanttPart({ side, data, tick, axisEnd, onSelectTick }: ColumnProps & { 
   );
 }
 
-function DetailPart({ side, data, tick }: ColumnProps) {
+function DetailPart({ side, data, tick, technical }: ColumnProps & { technical: boolean }) {
   const tl = data.timeline;
   const t = Math.min(tick, tl.endTime);
   const snapshot = tl.snapshots[t];
@@ -74,18 +74,15 @@ function DetailPart({ side, data, tick }: ColumnProps) {
       <Panel
         title={
           <span className="flex items-center gap-2">
-            <SideBadge side={side} /> Why · time {t}
+            <SideBadge side={side} /> Why? · {technical ? 'time' : 'minute'} {t}
           </span>
         }
-        icon={<MessageSquareText size={16} />}
       >
-        <ul aria-live="polite" className="flex flex-col gap-1">
-          {describeTick(snapshot).map((line, i) => (
-            <li key={`${t}-${i}`} className="rounded-md border-l-4 border-indigo-500 bg-indigo-50 px-2 py-1 text-sm text-slate-800">
-              {line}
-            </li>
+        <div aria-live="polite" className="flex flex-col gap-1 text-sm leading-relaxed text-slate-900">
+          {describeTick(snapshot, technical).map((line, i) => (
+            <p key={`${t}-${i}`}>{line}</p>
           ))}
-        </ul>
+        </div>
       </Panel>
     </section>
   );
@@ -142,7 +139,6 @@ function Scoreboard({ a, b, tick }: { a: CompareSide; b: CompareSide; tick: numb
   return (
     <Panel
       title="Scoreboard"
-      icon={<Scale size={16} />}
       aside={
         <span className="text-xs text-slate-600">
           {final ? 'Final results' : `So far (up to time ${tick + 1}) · the winner is shown when both are done`}
@@ -171,7 +167,7 @@ function Scoreboard({ a, b, tick }: { a: CompareSide; b: CompareSide; tick: numb
               {table.map((r) => {
                 const w = final ? winner(r) : null;
                 const cell = (side: 'A' | 'B') =>
-                  `px-2 py-1 text-right ${w === side ? 'bg-emerald-100 font-bold text-emerald-950' : ''}`;
+                  `px-2 py-1 text-right ${w === side ? 'bg-[#ffffcc] font-bold text-[#1d6b00]' : ''}`;
                 return (
                   <tr key={r.label} className="border-t border-slate-200">
                     <th scope="row" className="px-2 py-1 text-left font-sans font-semibold text-slate-800" title={r.hint}>
@@ -185,7 +181,7 @@ function Scoreboard({ a, b, tick }: { a: CompareSide; b: CompareSide; tick: numb
                     <td className="px-2 py-1 font-sans text-sm">
                       {w === 'tie' ? 'tie' : w ? (
                         <span className="inline-flex items-center gap-1">
-                          <Trophy aria-hidden="true" size={13} className="text-emerald-700" /> <SideBadge side={w} />
+                          <span aria-hidden="true">🏆</span> <SideBadge side={w} />
                         </span>
                       ) : (
                         ''
@@ -243,7 +239,7 @@ function Scoreboard({ a, b, tick }: { a: CompareSide; b: CompareSide; tick: numb
   );
 }
 
-export function CompareView({ a, b, tick, onSelectTick }: CompareViewProps) {
+export function CompareView({ a, b, tick, onSelectTick, technical }: CompareViewProps) {
   const axisEnd = Math.max(a.timeline.endTime, b.timeline.endTime);
   return (
     <>
@@ -253,8 +249,8 @@ export function CompareView({ a, b, tick, onSelectTick }: CompareViewProps) {
       </div>
       <Scoreboard a={a} b={b} tick={tick} />
       <div className="grid gap-3 lg:grid-cols-2">
-        <DetailPart side="A" data={a} tick={tick} />
-        <DetailPart side="B" data={b} tick={tick} />
+        <DetailPart side="A" data={a} tick={tick} technical={technical} />
+        <DetailPart side="B" data={b} tick={tick} technical={technical} />
       </div>
     </>
   );

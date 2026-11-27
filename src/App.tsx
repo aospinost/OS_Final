@@ -2,10 +2,8 @@ import { useEffect } from 'react';
 import { Home } from './screens/Home';
 import { MemoryScreen } from './screens/MemoryScreen';
 import { SchedulingScreen } from './screens/SchedulingScreen';
-import { PresenterProvider } from './state/presenter';
 import type { Route } from './state/route';
 import { useHashRoute } from './state/useHashRoute';
-import { GlobalShortcuts } from './ui/ShortcutsHelp';
 
 const TITLES: Record<Route, string> = {
   home: 'OS Simulator',
@@ -36,10 +34,7 @@ export default function App() {
   }, [navKey]);
 
   return (
-    <PresenterProvider>
-      {/* Remount on navigation so the screen loads the scenario from the new link. */}
-      <Screen key={navKey} route={route} />
-      <GlobalShortcuts />
-    </PresenterProvider>
+    // Remount on navigation so the screen loads the scenario from the new link.
+    <Screen key={navKey} route={route} />
   );
 }

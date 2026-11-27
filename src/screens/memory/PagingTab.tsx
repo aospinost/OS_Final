@@ -6,11 +6,11 @@
 import { Binary, Grid3x3, Image as ImageIcon, Map as MapIcon } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { simulatePaging, translatePageAddress } from '../../core/memory/paging';
-import type { PagingOperation, PagingTimeline, PagingTranslation } from '../../core/memory/types';
+import type { PagingOperation, PagingStep, PagingTimeline, PagingTranslation } from '../../core/memory/types';
 import { describeMemoryStep } from '../../core/narration';
 import { Panel } from '../../ui/Panel';
 import { usePlayback } from '../../ui/usePlayback';
-import { MemoryNarrator } from '../../ui/memory/MemoryNarrator';
+import { Narrator } from '../../ui/Narrator';
 import {
   FrameGrid,
   PageTables,
@@ -27,7 +27,6 @@ import {
   PAGING_PRESETS,
   pageSizeOptions,
   pagingOpLabel,
-  pagingOutcome,
   parsePagingRows,
   toPagingConfig,
   type PagingSettings,
@@ -93,11 +92,6 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
       : { pid: translation.pid, page: translation.page, tone: 'fault' };
   }
 
-  const strip = useMemo(
-    () => (timeline ? timeline.steps.map((s) => ({ label: pagingOpLabel(s.operation), outcome: pagingOutcome(s) })) : []),
-    [timeline],
-  );
-
   const s = scenario.settings;
   const set = (patch: Partial<PagingSettings>) => scenario.setSettings(normalizePagingSettings({ ...s, ...patch }));
   const options = pageSizeOptions(s.memorySize);
@@ -105,12 +99,12 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
 
   const settings = (
     <div className="flex flex-col gap-2.5">
-      <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
-        Physical memory
+      <label className="flex items-center justify-between gap-2 text-sm text-slate-800">
+        {technical ? 'Physical memory' : 'Size of the wall'}
         <select
           value={s.memorySize}
           onChange={(e) => set({ memorySize: Number(e.target.value) })}
-          className="rounded-md border border-slate-300 bg-white px-1.5 py-1 font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+          className="bg-white px-1 py-0.5 font-mono text-sm"
         >
           {MEMORY_SIZES.map((m) => (
             <option key={m} value={m}>
@@ -121,7 +115,7 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
       </label>
       <label className="flex flex-col gap-1 text-sm text-slate-700">
         <span className="flex justify-between">
-          Page size (= frame size)
+          {technical ? 'Page size (= frame size)' : 'Tile size (= frame size)'}
           <strong className="font-mono">{s.pageSize} B</strong>
         </span>
         <input
@@ -131,7 +125,7 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
           value={Math.max(0, options.indexOf(s.pageSize))}
           onChange={(e) => set({ pageSize: options[Number(e.target.value)] })}
           aria-valuetext={`${s.pageSize} bytes per page, ${frames} frames`}
-          className="w-full cursor-pointer accent-indigo-600"
+          className="w-full cursor-pointer"
         />
         <span className="flex justify-between font-mono text-[11px] text-slate-500">
           <span>{options[0]} B</span>
@@ -139,10 +133,10 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
           <span>{options[options.length - 1]} B</span>
         </span>
       </label>
-      <NumberSetting label="Frames for the OS" value={s.osFrames} min={0} max={frames - 1} onChange={(n) => set({ osFrames: n })} />
+      <NumberSetting label={technical ? 'Frames for the OS' : 'Frames kept by the OS'} value={s.osFrames} min={0} max={frames - 1} onChange={(n) => set({ osFrames: n })} />
       <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={s.random} onChange={(e) => set({ random: e.target.checked })} className="h-4 w-4 accent-indigo-600" />
-        Random placement (seeded)
+        <input type="checkbox" checked={s.random} onChange={(e) => set({ random: e.target.checked })} className="h-4 w-4" />
+        {technical ? 'Random placement (seeded)' : 'Hang tiles in random frames (seeded)'}
       </label>
       {s.random && <NumberSetting label="Seed" value={s.seed} min={0} max={9999} onChange={(n) => set({ seed: n })} />}
     </div>
@@ -150,8 +144,17 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
 
   const help = (
     <p>
-      Sizes and addresses are in bytes. A process gets <strong>all</strong> of its pages when it is allocated; if there are
-      not enough free frames, the request fails (nothing is ever swapped out). Addresses ≥ the process size trap.
+      {technical ? (
+        <>
+          Sizes and addresses are in bytes. A process gets <strong>all</strong> of its pages when it is allocated; if there are
+          not enough free frames, the request fails (nothing is ever swapped out). Addresses ≥ the process size trap.
+        </>
+      ) : (
+        <>
+          Sizes and spots are in bytes. A poster goes up with <strong>all</strong> of its tiles at once; if there are not
+          enough empty frames, it does not go up at all. Spots past the end of the poster are an error (a trap).
+        </>
+      )}
     </p>
   );
 
@@ -163,15 +166,24 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
     setCustom({ step: stepIndex, pid: customPid, address });
   };
 
+  const entryOf = (st: PagingStep) => ({
+    at: st.index,
+    heading: `Step ${st.index} · ${pagingOpLabel(st.operation, technical)}`,
+    lines: describeMemoryStep(st, technical ? 'technical' : 'poster'),
+  });
+
   return (
     <TabFrame
       scenario={scenario}
       presets={PAGING_PRESETS}
       kinds={PAGING_KINDS}
+      technical={technical}
+      owner="Poster"
+      settingsTitle={technical ? 'Memory settings' : 'The wall'}
       settings={settings}
       help={help}
       playback={playback}
-      strip={strip}
+      stepLabel={step ? pagingOpLabel(step.operation, technical) : ''}
     >
       {timeline && step && (
         <>
@@ -201,17 +213,9 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
               title="Address translation"
               icon={<Binary size={16} />}
               aside={
-                <div role="group" aria-label="Number format" className="flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
+                <div role="group" aria-label="Number format" className="flex">
                   {[false, true].map((b) => (
-                    <button
-                      key={String(b)}
-                      type="button"
-                      onClick={() => setBinary(b)}
-                      aria-pressed={binary === b}
-                      className={`rounded-md px-2 py-0.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-                        binary === b ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-white'
-                      }`}
-                    >
+                    <button key={String(b)} type="button" onClick={() => setBinary(b)} aria-pressed={binary === b} className="btn min-h-0 py-0 text-xs">
                       {b ? 'Binary' : 'Decimal'}
                     </button>
                   ))}
@@ -231,7 +235,9 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
                 />
               ) : (
                 <p className="text-sm text-slate-600">
-                  This step does not translate an address. Pick a process and type an address below to try one.
+                  {technical
+                    ? 'This step does not translate an address. Pick a process and type an address below to try one.'
+                    : 'Nobody is looking for a spot at this step. Pick a poster and a spot below to try one.'}
                 </p>
               )}
               <form
@@ -241,52 +247,47 @@ export function PagingTab({ technical, initial = {} }: { technical: boolean; ini
                   tryAddress();
                 }}
               >
-                <span className="font-semibold">Try your own:</span>
+                <span className="font-bold">Try your own:</span>
                 <label className="flex items-center gap-1">
-                  Process
+                  {technical ? 'Process' : 'Poster'}
                   <select
                     value={customPid ?? ''}
                     onChange={(e) => setDraftPid(e.target.value)}
                     disabled={tables.length === 0}
-                    className="rounded-md border border-slate-300 bg-white px-1 py-1 font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+                    className="bg-white px-1 py-0.5 font-mono text-sm"
                   >
                     {tables.map((t) => (
                       <option key={t.pid} value={t.pid}>
-                        P{t.pid} ({t.size} B)
+                        {technical ? 'P' : '#'}
+                        {t.pid} ({t.size} B)
                       </option>
                     ))}
                   </select>
                 </label>
                 <label className="flex items-center gap-1">
-                  Address
+                  {technical ? 'Address' : 'Spot'}
                   <input
                     type="number"
                     min={0}
                     value={draftAddress}
                     onChange={(e) => setDraftAddress(e.target.value)}
-                    className="w-20 rounded-md border border-slate-300 bg-white px-1.5 py-1 text-right font-mono text-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+                    className="w-20 bg-white px-1.5 py-0.5 text-right font-mono text-sm"
                   />
                 </label>
-                <button
-                  type="submit"
-                  disabled={tables.length === 0 || parseWhole(draftAddress, 0) === null}
-                  className="rounded-md border border-indigo-700 bg-indigo-600 px-2.5 py-1 text-sm font-semibold text-white hover:bg-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-40"
-                >
-                  Translate
+                <button type="submit" disabled={tables.length === 0 || parseWhole(draftAddress, 0) === null} className="btn btn-go">
+                  {technical ? 'Translate' : 'Find it'}
                 </button>
-                {tables.length === 0 && <span className="text-xs text-slate-500">No process is in memory at this step.</span>}
+                {tables.length === 0 && (
+                  <span className="text-xs text-slate-600">{technical ? 'No process is in memory at this step.' : 'No poster is up at this step.'}</span>
+                )}
               </form>
             </Panel>
           </div>
 
           <div className="grid gap-3 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <MemoryNarrator
-              entries={timeline.steps.map((st) => ({
-                index: st.index,
-                label: pagingOpLabel(st.operation),
-                lines: describeMemoryStep(st),
-              }))}
-              current={stepIndex}
+            <Narrator
+              current={entryOf(step)}
+              history={timeline.steps.slice(0, stepIndex + 1).map(entryOf)}
               onSelect={playback.setTick}
             />
             <Panel title="Numbers" icon={<Grid3x3 size={16} />}>

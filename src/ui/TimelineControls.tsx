@@ -1,20 +1,15 @@
 /**
- * Play / pause / step / step back / scrub / speed
- * (adapted from the legacy simulation controls).
+ * Play / pause / step / step back / scrub / speed, as a classic toolbar.
  * Keyboard: Space play/pause, ←/→ step, R/Home reset, End jump to the end (ignored while typing in a field).
  */
-import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import { useEffect } from 'react';
 import { SPEEDS, type Playback } from './usePlayback';
 
 interface TimelineControlsProps {
   playback: Playback;
-  /** Shown next to the scrub bar, e.g. "time 3 → 4". */
+  /** Shown next to the scrub bar, e.g. "Minute 3 of 12". */
   label: string;
 }
-
-const btn =
-  'flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-40';
 
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -43,78 +38,54 @@ export function TimelineControls({ playback: pb, label }: TimelineControlsProps)
   const atEnd = pb.tick >= pb.last;
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
-      <button
-        type="button"
-        onClick={pb.reset}
-        disabled={atStart}
-        className={`${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100`}
-        title="Back to time 0 (R)"
-        aria-label="Reset to time 0"
-      >
-        <RotateCcw aria-hidden="true" size={16} />
+    <div className="flex flex-wrap items-center gap-1.5 border border-[#8fa9d1] bg-[linear-gradient(180deg,#fbfcfe,#e4ecf7)] px-2 py-1.5">
+      <button type="button" onClick={pb.reset} disabled={atStart} className="btn" title="Back to the start (R)">
+        |◀ Start
       </button>
-      <button
-        type="button"
-        onClick={pb.stepBack}
-        disabled={atStart}
-        className={`${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100`}
-        title="Step back one tick (←)"
-      >
-        <SkipBack aria-hidden="true" size={16} /> Back
+      <button type="button" onClick={pb.stepBack} disabled={atStart} className="btn" title="One step back (←)">
+        ◀ Back
       </button>
       <button
         type="button"
         onClick={pb.togglePlay}
-        className={`${btn} min-w-[96px] ${
-          pb.playing
-            ? 'border-amber-600 bg-amber-500 text-slate-900 hover:bg-amber-400'
-            : 'border-emerald-700 bg-emerald-600 text-white hover:bg-emerald-500'
-        }`}
+        className={`btn min-w-[84px] ${pb.playing ? 'btn-orange' : 'btn-go'}`}
         title="Play / pause (Space)"
       >
-        {pb.playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
-        {pb.playing ? 'Pause' : atEnd ? 'Replay' : 'Play'}
+        {pb.playing ? '❚❚ Pause' : atEnd ? '↻ Replay' : '▶ Play'}
       </button>
-      <button
-        type="button"
-        onClick={pb.stepForward}
-        disabled={atEnd}
-        className={`${btn} border-slate-300 bg-white text-slate-700 hover:bg-slate-100`}
-        title="Step forward one tick (→)"
-      >
-        Step <SkipForward aria-hidden="true" size={16} />
+      <button type="button" onClick={pb.stepForward} disabled={atEnd} className="btn" title="One step forward (→)">
+        Step ▶
+      </button>
+      <button type="button" onClick={pb.toEnd} disabled={atEnd} className="btn" title="Jump to the end (End)">
+        End ▶|
       </button>
 
-      <label className="flex min-w-[200px] flex-1 items-center gap-2 text-sm text-slate-700">
-        <span className="sr-only">Time</span>
+      <label className="flex min-w-[200px] flex-1 items-center gap-2 text-sm">
+        <span className="sr-only">Position</span>
         <input
           type="range"
           min={0}
           max={pb.last}
           value={pb.tick}
           onChange={(e) => pb.setTick(Number(e.target.value))}
-          className="w-full cursor-pointer accent-indigo-600"
+          className="w-full cursor-pointer"
           aria-valuetext={label}
         />
-        <span className="shrink-0 whitespace-nowrap font-mono font-semibold text-slate-900">{label}</span>
+        <span className="shrink-0 whitespace-nowrap border border-[#7f9db9] bg-white px-2 py-0.5 font-bold text-slate-900">
+          {label}
+        </span>
       </label>
 
-      <div role="group" aria-label="Speed" className="flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
-        {SPEEDS.map((s, i) => (
-          <button
-            key={s.label}
-            type="button"
-            onClick={() => pb.setSpeedIndex(i)}
-            aria-pressed={pb.speedIndex === i}
-            className={`rounded-md px-2 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-              pb.speedIndex === i ? 'bg-indigo-600 text-white' : 'text-slate-700 hover:bg-white'
-            }`}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
+      <label className="flex items-center gap-1 text-xs text-slate-800">
+        Speed
+        <select value={pb.speedIndex} onChange={(e) => pb.setSpeedIndex(Number(e.target.value))} className="bg-white px-1 py-0.5 text-xs">
+          {SPEEDS.map((s, i) => (
+            <option key={s.label} value={i}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </label>
     </div>
   );
 }

@@ -5,10 +5,10 @@ import { ALGORITHMS, algorithmInfo, defaultMfqLevels, type LabSettings } from '.
 interface AlgorithmPickerProps {
   settings: LabSettings;
   onChange: (settings: LabSettings) => void;
+  technical: boolean;
 }
 
-const field =
-  'rounded-md border border-slate-300 bg-white px-2 py-1 text-sm focus-visible:outline-2 focus-visible:outline-indigo-600';
+const field = 'bg-white px-1.5 py-0.5 text-sm';
 
 function NumberField({
   label,
@@ -54,15 +54,18 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-indigo-600"
+        className="h-4 w-4"
       />
       {label}
     </label>
   );
 }
 
-export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps) {
+export function AlgorithmPicker({ settings: s, onChange, technical }: AlgorithmPickerProps) {
   const set = (patch: Partial<LabSettings>) => onChange({ ...s, ...patch });
+  const t = (tech: string, meta: string) => (technical ? tech : meta);
+  const unit = t('ticks', 'min');
+  const lvl = (i: number) => t(`Level ${i}`, `Floor ${i}`);
   const info = algorithmInfo(s.algorithm);
   const levels = s.mfqLevels;
   const bottom = levels.length - 1;
@@ -86,42 +89,48 @@ export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps)
       <p className="text-xs leading-snug text-slate-600">{info.description}</p>
 
       {s.algorithm === 'rr' && (
-        <div className="flex flex-col gap-1 rounded-lg bg-indigo-50 p-2">
+        <div className="flex flex-col gap-1 border border-[#c8d6ea] bg-[#f4f7fb] p-2">
           <label className="flex items-center gap-2 text-sm text-slate-700">
-            <span className="shrink-0">Quantum</span>
+            <span className="shrink-0">{t('Quantum', 'Kitchen timer')}</span>
             <input
               type="range"
               min={1}
               max={10}
               value={s.quantum}
               onChange={(e) => set({ quantum: Number(e.target.value) })}
-              className="w-full accent-indigo-600"
+              className="w-full"
             />
-            <span className="w-14 shrink-0 text-right font-mono font-semibold">{s.quantum} tick{s.quantum === 1 ? '' : 's'}</span>
+            <span className="w-14 shrink-0 text-right font-mono font-semibold">
+              {s.quantum} {technical ? `tick${s.quantum === 1 ? '' : 's'}` : 'min'}
+            </span>
           </label>
         </div>
       )}
 
       {(s.algorithm === 'priority-np' || s.algorithm === 'priority-p') && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-indigo-50 p-2">
-          <Toggle label="Aging (waiting improves priority)" checked={s.agingEnabled} onChange={(b) => set({ agingEnabled: b })} />
+        <div className="flex flex-col gap-1.5 border border-[#c8d6ea] bg-[#f4f7fb] p-2">
+          <Toggle
+            label={t('Aging (waiting improves priority)', 'Aging: waiting customers move up the VIP list')}
+            checked={s.agingEnabled}
+            onChange={(b) => set({ agingEnabled: b })}
+          />
           {s.agingEnabled && (
             <NumberField
-              label="Improve by 1 every"
+              label={t('Improve by 1 every', 'Move up by 1 every')}
               value={s.agingInterval}
               min={1}
               max={20}
               onChange={(n) => set({ agingInterval: n })}
-              suffix="ticks"
+              suffix={unit}
             />
           )}
         </div>
       )}
 
       {s.algorithm === 'mfq' && (
-        <div className="flex flex-col gap-1.5 rounded-lg bg-indigo-50 p-2">
+        <div className="flex flex-col gap-1.5 border border-[#c8d6ea] bg-[#f4f7fb] p-2">
           <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
-            Levels
+            {t('Levels', 'Floors (levels)')}
             <select
               value={levels.length}
               onChange={(e) => set({ mfqLevels: defaultMfqLevels(Number(e.target.value)) })}
@@ -134,12 +143,13 @@ export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps)
               ))}
             </select>
           </label>
-          {levels.map((lvl, i) =>
+          {levels.map((level, i) =>
             i < bottom ? (
               <NumberField
                 key={i}
-                label={`Level ${i} quantum`}
-                value={lvl.quantum ?? 1}
+                label={`${lvl(i)} ${t('quantum', 'timer')}`}
+                value={level.quantum ?? 1}
+                suffix={unit}
                 min={1}
                 max={20}
                 onChange={(n) => set({ mfqLevels: levels.map((l, j) => (j === i ? { quantum: n } : l)) })}
@@ -147,9 +157,9 @@ export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps)
             ) : (
               <div key={i} className="flex flex-col gap-1">
                 <label className="flex items-center justify-between gap-2 text-sm text-slate-700">
-                  <span>Level {i} (bottom)</span>
+                  <span>{lvl(i)} (bottom)</span>
                   <select
-                    value={lvl.quantum === null ? 'fcfs' : 'rr'}
+                    value={level.quantum === null ? 'fcfs' : 'rr'}
                     onChange={(e) =>
                       set({
                         mfqLevels: levels.map((l, j) =>
@@ -159,14 +169,15 @@ export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps)
                     }
                     className={field}
                   >
-                    <option value="fcfs">FCFS</option>
-                    <option value="rr">Round Robin</option>
+                    <option value="fcfs">{t('FCFS', 'FCFS (no timer)')}</option>
+                    <option value="rr">{t('Round Robin', 'Round Robin (timer)')}</option>
                   </select>
                 </label>
-                {lvl.quantum !== null && (
+                {level.quantum !== null && (
                   <NumberField
-                    label={`Level ${i} quantum`}
-                    value={lvl.quantum}
+                    label={`${lvl(i)} ${t('quantum', 'timer')}`}
+                    suffix={unit}
+                    value={level.quantum}
                     min={1}
                     max={20}
                     onChange={(n) => set({ mfqLevels: levels.map((l, j) => (j === i ? { quantum: n } : l)) })}
@@ -175,15 +186,27 @@ export function AlgorithmPicker({ settings: s, onChange }: AlgorithmPickerProps)
               </div>
             ),
           )}
-          <Toggle label="Priority boost (everyone back to Level 0)" checked={s.boostEnabled} onChange={(b) => set({ boostEnabled: b })} />
+          <Toggle
+            label={t('Priority boost (everyone back to Level 0)', 'Boost: everyone back up to Floor 0')}
+            checked={s.boostEnabled}
+            onChange={(b) => set({ boostEnabled: b })}
+          />
           {s.boostEnabled && (
-            <NumberField label="Boost every" value={s.boostInterval} min={1} max={99} onChange={(n) => set({ boostInterval: n })} />
+            <NumberField
+              label="Boost every"
+              value={s.boostInterval}
+              min={1}
+              max={99}
+              suffix={unit}
+              onChange={(n) => set({ boostInterval: n })}
+            />
           )}
         </div>
       )}
 
       <NumberField
-        label="Context-switch time"
+        label={t('Context-switch time', 'Time to switch orders')}
+        suffix={unit}
         value={s.contextSwitch}
         min={0}
         max={3}
